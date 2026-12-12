@@ -111,6 +111,8 @@ function renderNav(cur){
 }
 
 /* ---------- views ---------- */
+const SITE_URL='https://ilmportal.github.io/',SHARE_TEXT='Ilm Portal: a free study tool for Arabic and Islamic teachings. No account needed. Works on phones, iPads and computers.';
+function shareCard(){return `<div class="card" style="margin-top:14px"><h3>Share Ilm Portal</h3><p class="small">Send the link to someone who might find it useful. It is free, needs no account, and nothing you study is sent anywhere.</p><p class="small"><code>${SITE_URL}</code></p><div class="row"><button class="btn pri" data-a="share-site">Share</button><button class="btn" data-a="copy-link">Copy link</button><a class="btn" href="invitation-card.png" target="_blank" rel="noopener">Invitation card</a></div></div>`}
 function vHome(){
   const n=dayNum(),st=stat(),m=monthIdx(),road=ROAD[m],hasStart=!!VIEWS.start;
   const fresh=Object.keys(S.log).length===0&&st.Ll===0&&!S.quiz.length;
@@ -132,6 +134,7 @@ function vHome(){
    ${gc('#plan','Plan','Roadmap, monthly gates, journal and local places.')}
    ${gc('#settings','Settings','Voice and audio, backup, and about this portal.')}
   </div>
+  ${shareCard()}
   <p class="muted small" style="margin-top:18px">A study aid, not a religious authority. Check Quran text and rulings with qualified people.</p>`;
 }
 function vToday(){
@@ -469,7 +472,7 @@ function vAbout(){
   <p class="lede">A self-study portal for Islamic studies and Arabic. It runs in your browser and stores progress only in this browser.</p>
   <div class="grid w2"><div class="card"><h3>Credits</h3><p class="small">Built with help from Claude (Anthropic). Author: to be added by the owner.</p></div>
   <div class="card"><h3>License</h3><p class="small">Not yet chosen. All rights are reserved until the owner adds a license.</p></div></div>
-  <h2>Please read</h2><div class="stack">
+  ${shareCard()}<h2>Please read</h2><div class="stack">
   <div class="card"><p class="small">This is not a scholarly authority. Content is meant to be reviewed by a qualified teacher before you rely on it.</p></div>
   <div class="card"><p class="small">Quran text, word meanings and translations were not checked against a printed mushaf. Verify them.</p></div>
   <div class="card"><p class="small">Dialect cards are marked verify. Dialects vary by place and speaker; ask a native speaker.</p></div>
@@ -673,6 +676,8 @@ const A={
   'tm-toggle':()=>{const T=UI.timer;if(T.run){T.run=false;clearInterval(T.id)}else{T.run=true;T.id=setInterval(()=>{T.left--;const e=$('#tmv');if(e)e.textContent=tmFmt();if(T.left<=0){T.run=false;clearInterval(T.id);T.left=0;toast('Time is up. Log your session.');render(true)}},1000)}const b=$('#tmb');if(b)b.textContent=T.run?'Pause':'Start'},
   'log-save':()=>{const L=dayLog();L.chat=+$('#lg-chat').value||0;L.portal=+$('#lg-portal').value||0;L.lesson=+$('#lg-les').value||0;L.conf={islam:+$('#lg-islam').value,script:+$('#lg-script').value,speak:+$('#lg-speak').value};L.note=$('#lg-note').value.slice(0,400);save();toast('Saved to this browser. Export weekly.');render(true)},
   'side-toggle':()=>{try{localStorage.setItem('ilm-side',sideOn()?'0':'1')}catch(e){}applySide()},
+  'share-site':async()=>{const d={title:'Ilm Portal',text:SHARE_TEXT,url:SITE_URL};try{if(navigator.share){await navigator.share(d);return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TEXT+' '+SITE_URL);toast('Link copied. Paste it into a message.')}catch(e){toast('Copy blocked. Select the link above and copy it.')}},
+  'copy-link':async()=>{try{await navigator.clipboard.writeText(SITE_URL);toast('Link copied.')}catch(e){toast('Copy blocked. Select the link above and copy it.')}},
   speak:b=>speak(b.dataset.t),
   'speak-row':b=>speak(b.dataset.t),
   'skip-setup':()=>{try{localStorage.setItem('ilm-seen-start','1')}catch(e){}location.hash='#today'},
