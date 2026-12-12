@@ -467,9 +467,28 @@ function vAbout(){
   <div class="card"><p class="small">Progress lives in this browser only. Export a backup from Backup and handoff, and import it to move devices.</p></div></div>`;
 }
 function vVoice(){
+  const _ua=navigator.userAgent,IOS=/iPhone|iPad|iPod/.test(_ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),AND=/Android/.test(_ua);
   const vs=arVoices(),cur=pickVoice(),sample='مَرْحَبًا، كَيْفَ حَالُك؟',rate=+S.settings.rate||.75;
   return `<p class="eyebrow">Audio</p><h1>Voice and audio</h1>
   <p class="lede">Pick the device voice used by every Listen button. Press Listen again to stop. Device voices are a rough guide to pronunciation; they do not apply tajwīd and they say hard sounds crudely. A native speaker or a trained reciter is better.</p>
+  <h2>On a phone or tablet</h2>
+  <details class="card dv" ${IOS?'open':''}><summary><b>iPhone and iPad</b></summary><ol class="small">
+   <li>Open the portal in <b>Safari</b> or Chrome, not inside another app's viewer (a chat app, a mail preview or the Claude app). Those viewers can block speech.</li>
+   <li>Turn the volume up with a sound playing. Set the side switch to ring, not silent, if your device has one.</li>
+   <li>Go to <b>Settings, Accessibility, Spoken Content, Voices, Arabic</b>. Tap a voice and download it. An Enhanced or Premium version sounds better if one is offered.</li>
+   <li>Come back to the portal and reload the page. Open <b>Voice and audio</b> and the voice should appear below. Press <b>Play voice sample</b>.</li>
+   <li>Bluetooth headphones: connect them first. iPhone then sends the sound to them. If it does not, open Control Center, touch the audio card and choose them.</li></ol></details>
+  <details class="card dv" ${AND?'open':''} style="margin-top:8px"><summary><b>Android</b></summary><ol class="small">
+   <li>Use <b>Chrome</b> and open the portal in the browser itself, not inside another app.</li>
+   <li>Go to <b>Settings, System (or General management), Languages and input, Text-to-speech output</b>. Choose <b>Speech Recognition and Synthesis from Google</b> as the engine. On Samsung phones you can also use the Samsung engine.</li>
+   <li>Tap the gear next to the engine, then <b>Install voice data</b>, and download <b>Arabic</b>. Pick the variety offered, such as Saudi Arabia, Egypt or standard Arabic.</li>
+   <li>Press a volume button and raise the <b>Media</b> volume, not just the ringer. Do Not Disturb usually does not mute media, but check it too.</li>
+   <li>Reload the portal, open <b>Voice and audio</b>, and press <b>Play voice sample</b>. For Bluetooth, check that Media audio is switched on for your headphones in the Bluetooth settings.</li></ol></details>
+  <div class="card" style="margin-top:8px"><h3>Still no sound?</h3><ul class="small">
+   <li>Press <b>Play test tone</b> at the bottom of this page. If you hear the beep but no voice, the device has no Arabic voice installed or the page is inside a viewer that blocks speech.</li>
+   <li>If the voice list says no Arabic voice was found, wait a few seconds and reload, since phones load voices late.</li>
+   <li>Close the browser fully and reopen it, or try a second browser.</li>
+   <li>Without a voice, you can still learn: Quran.com has recitation audio for every surah, and a native speaker is better than any device voice.</li></ul></div>
   <h2>Arabic voices on this device</h2>
   ${vs.length?`<div class="stack">${vs.map(v=>`<div class="card"><div class="row" style="justify-content:space-between"><div><b>${esc(v.name)}</b> <span class="muted small">${esc(v.lang)}${v.localService?' · on device':' · online'}</span>${cur&&cur.voiceURI===v.voiceURI?' <span class="tag t-D">In use</span>':''}</div><div class="row"><button class="btn sm" data-a="voice-prev" data-u="${esc(v.voiceURI)}">Preview</button><button class="btn sm pri" data-a="voice-use" data-u="${esc(v.voiceURI)}">Use this voice</button></div></div></div>`).join('')}</div>`
   :`<div class="card rub"><p class="small"><b>No Arabic voice was found.</b> The list may still be loading, so wait a moment and reload. On a Mac you can add one in System Settings, Accessibility, Spoken Content, System Voice, Manage Voices (look for Arabic). On iPhone: Settings, Accessibility, Spoken Content, Voices, Arabic. Voice names and menus vary by system version.</p><button class="btn sm" data-a="refresh">Check again</button></div>`}
