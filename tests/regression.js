@@ -692,6 +692,22 @@ async function main() {
     noPageErrors(page, 'timer'); await page.context().close();
   });
 
+  await test('X15 choosing a letter on a short desktop window brings its lesson into view; a tall window does not jump', async () => {
+    const short = await newPage({ viewport: { width: 1510, height: 710 }, state: null }); await go(short, 'alphabet');
+    assert.strictEqual(await short.evaluate(() => window.scrollY), 0);
+    const before = await short.evaluate(() => document.getElementById('lt-detail').getBoundingClientRect().top); assert(before > 710 * 0.55, 'test setup: the lesson should start below the fold, it starts at ' + before);
+    await short.click('.lt button[data-i="2"]'); await short.waitForTimeout(900);
+    const top = await short.evaluate(() => document.getElementById('lt-detail').getBoundingClientRect().top); assert(top >= 0 && top < 120, 'the lesson was not brought into view (top=' + top + ')');
+    assert((await short.textContent('#main .card h2')).trim().length > 0); assert.strictEqual(await short.$eval('.lt button.sel', e => e.dataset.i), '2');
+    const lessonLetter = await short.$eval('#main .card .ar.xl', e => e.textContent.trim()); assert.strictEqual(lessonLetter, 'ت');
+    // stepping with Next stays put (the lesson is already in view)
+    const y1 = await short.evaluate(() => window.scrollY); await short.click('[data-a=let-step][data-d="1"]'); await short.waitForTimeout(500); const y2 = await short.evaluate(() => window.scrollY); assert(Math.abs(y2 - y1) < 5, 'Next moved the page by ' + (y2 - y1));
+    noPageErrors(short, 'short desktop'); await short.context().close();
+    const tall = await newPage({ viewport: { width: 1510, height: 1500 }, state: null }); await go(tall, 'alphabet');
+    await tall.click('.lt button[data-i="2"]'); await tall.waitForTimeout(700); assert.strictEqual(await tall.evaluate(() => window.scrollY), 0, 'a tall window scrolled although the lesson was already visible');
+    noPageErrors(tall, 'tall desktop'); await tall.context().close();
+  });
+
   await test('X11 every page renders with no script errors on a fresh and a rich state', async () => {
     for (const st of [null, rich()]) { const page = await newPage({ state: st }); for (const v of ALL_VIEWS) { await go(page, v); assert((await mainText(page)).length > 80, 'empty page ' + v); } noPageErrors(page, 'all pages'); await page.context().close(); }
   });

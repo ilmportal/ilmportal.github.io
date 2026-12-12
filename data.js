@@ -1,6 +1,6 @@
 /* Content for Ilm Portal. Everything here was written by Claude in Dec 2026 from its own knowledge,
    except local-institution details, which came from public web listings and are flagged "verify". */
-const APP_VERSION='2026.12.12-a';
+const APP_VERSION='2026.12.12-b';
 const SCHEMA=2;
 /* Permanent card ids. Letters use "l-name", words use "vNNN". An id is never reused or renumbered.
    To add a word, append it with the next free number. To remove one, delete the entry and list its id in RETIRED_IDS.

@@ -786,7 +786,8 @@ function render(keepScroll){
 }
 
 /* ---------- handwriting pad ---------- */
-function showLetter(){if(!window.matchMedia('(max-width:820px)').matches)return;const el=document.getElementById('lt-detail');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}
+/* After a letter is chosen, bring its lesson into view. Phones always scroll. On a larger screen it scrolls only when the lesson would otherwise be mostly below the fold (a short laptop window), so a tall monitor does not jump. */
+function showLetter(){const el=document.getElementById('lt-detail');if(!el)return;const phone=window.matchMedia('(max-width:820px)').matches;if(phone||el.getBoundingClientRect().top>window.innerHeight*.55)el.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})}
 function initPad(){
   const cv=$('#pad');if(!cv)return;const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;cv.width=r.width*dpr;cv.height=r.height*dpr;
   const g=cv.getContext('2d');g.scale(dpr,dpr);g.lineWidth=7;g.lineCap='round';g.lineJoin='round';g.strokeStyle=getComputedStyle(document.body).color;
