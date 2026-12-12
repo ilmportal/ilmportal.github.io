@@ -1,5 +1,29 @@
 /* Content for Ilm Portal. Everything here was written by Claude in Dec 2026 from its own knowledge,
    except local-institution details, which came from public web listings and are flagged "verify". */
+const APP_VERSION='2026.12.12-a';
+const SCHEMA=2;
+/* Permanent card ids. Letters use "l-name", words use "vNNN". An id is never reused or renumbered.
+   To add a word, append it with the next free number. To remove one, delete the entry and list its id in RETIRED_IDS.
+   LEGACY_IDS maps the old position-based ids (L0..L27, V0..V49, from the first public release) to the permanent ids. */
+const LEGACY_IDS={'L0':'l-alif','L1':'l-ba','L2':'l-ta','L3':'l-tha','L4':'l-nun','L5':'l-ya','L6':'l-jim','L7':'l-hha','L8':'l-kha','L9':'l-dal','L10':'l-dhal','L11':'l-ra','L12':'l-zay','L13':'l-sin','L14':'l-shin','L15':'l-sad','L16':'l-dad','L17':'l-tta','L18':'l-zza','L19':'l-ayn','L20':'l-ghayn','L21':'l-fa','L22':'l-qaf','L23':'l-kaf','L24':'l-lam','L25':'l-mim','L26':'l-ha','L27':'l-waw','V0':'v001','V1':'v002','V2':'v003','V3':'v004','V4':'v005','V5':'v006','V6':'v007','V7':'v008','V8':'v009','V9':'v010','V10':'v011','V11':'v012','V12':'v013','V13':'v014','V14':'v015','V15':'v016','V16':'v017','V17':'v018','V18':'v019','V19':'v020','V20':'v021','V21':'v022','V22':'v023','V23':'v024','V24':'v025','V25':'v026','V26':'v027','V27':'v028','V28':'v029','V29':'v030','V30':'v031','V31':'v032','V32':'v033','V33':'v034','V34':'v035','V35':'v036','V36':'v037','V37':'v038','V38':'v039','V39':'v040','V40':'v041','V41':'v042','V42':'v043','V43':'v044','V44':'v045','V45':'v046','V46':'v047','V47':'v048','V48':'v049','V49':'v050'};
+const RETIRED_IDS=['v048'];
+/* The one daily routine. Every study-time figure in the portal comes from this list. */
+const ROUTINE=[
+ {k:'remember',n:'Remember',min:5,d:'Review the cards that are due. Answer from memory before you look.',go:'review',gl:'Review cards'},
+ {k:'learn',n:'Learn',min:8,d:'One new thing: a letter, a few words, or the next item in this month\u2019s plan. A tutor can lead this block, or you can do it alone.',h:'Pick words you already say at home and learn to read and write them. A tutor can lead this block, or you can do it alone.',go:'alphabet',gl:'Alphabet lab'},
+ {k:'read',n:'Read and listen',min:8,d:'Read a short text or a few Quran words with their meanings, then listen to the same words.',go:'quran',gl:'Quran companion'},
+ {k:'apply',n:'Apply',min:9,d:'Use what you learned: trace and write, say it aloud, or take a short quiz.',go:'trace',gl:'Trace and write'},
+ {k:'reflect',n:'Reflect',min:5,d:'Write two lines in the journal: what stuck and what was unclear. Then log your day.',go:'journal',gl:'Journal'}];
+const DAY_MIN=ROUTINE.reduce((a,r)=>a+r.min,0);
+const PLAN_HOURS=Math.round(365*DAY_MIN/60);
+/* Monthly gates: a month is passed only when at least 4 of its 5 can-do statements are ticked AND the latest attempt
+   at every listed assessment scored GATE_PASS or more. partial: no quiz written for this month's topic yet, so the closest available ones are used. */
+const GATE_PASS=.8;
+const GATES=[
+ {req:['letters','evidence']},{req:['letters','pillars']},{req:['vocab','evidence']},
+ {req:['vocab','evidence'],partial:true},{req:['vocab','evidence'],partial:true},{req:['sunnishia','vocab']},
+ {req:['vocab','evidence'],partial:true},{req:['compare','vocab'],partial:true},{req:['evidence','vocab'],partial:true},
+ {req:['compare','evidence']},{req:['evidence','compare'],partial:true},{req:['vocab','letters','evidence'],partial:true}];
 const TAGS={
   D:['Consensus','Historians broadly agree, or the evidence is documentary or archaeological.'],
   T:['Traditional','Reported in later Muslim sources and widely accepted, but not independently verified.'],
@@ -10,105 +34,109 @@ const TAGS={
 
 /* ---------- Arabic alphabet. [char, name, sound, nonConnecting, dots, family] ---------- */
 const LETTERS=[
- ['ا','alif','Long ā. Also the "seat" for hamza (ʾ).',1,'no dots',0],
- ['ب','bāʾ','b',0,'1 dot below',0],
- ['ت','tāʾ','t',0,'2 dots above',0],
- ['ث','thāʾ','th as in "think"',0,'3 dots above',0],
- ['ن','nūn','n',0,'1 dot above',0],
- ['ي','yāʾ','y, or long ī',0,'2 dots below',0],
- ['ج','jīm','j (Yemen and Gulf: usually j; Egypt: g)',0,'1 dot inside',1],
- ['ح','ḥāʾ','Breathy h from the throat (no English match)',0,'no dots',1],
- ['خ','khāʾ','kh as in Scottish "loch"',0,'1 dot above',1],
- ['د','dāl','d',1,'no dots',2],
- ['ذ','dhāl','dh as in "this"',1,'1 dot above',2],
- ['ر','rāʾ','Tapped or rolled r',1,'no dots',2],
- ['ز','zāy','z',1,'1 dot above',2],
- ['س','sīn','s',0,'no dots',3],
- ['ش','shīn','sh',0,'3 dots above',3],
- ['ص','ṣād','Heavy "s", said with a deep, rounded vowel',0,'no dots',3],
- ['ض','ḍād','Heavy "d". The classic "language of ḍād" letter',0,'1 dot above',3],
- ['ط','ṭāʾ','Heavy "t"',0,'no dots',4],
- ['ظ','ẓāʾ','Heavy "dh" (heavy form of ذ). Many dialects say heavy z',0,'1 dot above',4],
- ['ع','ʿayn','Voiced squeeze of the throat (no English match)',0,'no dots',4],
- ['غ','ghayn','Gargled r, like French r',0,'1 dot above',4],
- ['ف','fāʾ','f',0,'1 dot above',5],
- ['ق','qāf','q, from the back of the throat. In most Yemeni speech it is pronounced g',0,'2 dots above',5],
- ['ك','kāf','k',0,'no dots (small hamza-like mark inside)',5],
- ['ل','lām','l',0,'no dots',6],
- ['م','mīm','m',0,'no dots',6],
- ['ه','hāʾ','h, breathed',0,'no dots',6],
- ['و','wāw','w, or long ū',1,'no dots',6]
+ ['ا','alif','Long ā. Also the "seat" for hamza (ʾ).',1,'no dots',0,'l-alif'],
+ ['ب','bāʾ','b',0,'1 dot below',0,'l-ba'],
+ ['ت','tāʾ','t',0,'2 dots above',0,'l-ta'],
+ ['ث','thāʾ','th as in "think"',0,'3 dots above',0,'l-tha'],
+ ['ن','nūn','n',0,'1 dot above',0,'l-nun'],
+ ['ي','yāʾ','y, or long ī',0,'2 dots below',0,'l-ya'],
+ ['ج','jīm','j as in "jam" in standard Arabic. Dialects vary: g in Egyptian and in many Yemeni dialects, zh in much of the Levant, y in some Gulf dialects',0,'1 dot inside',1,'l-jim'],
+ ['ح','ḥāʾ','Breathy h from the throat (no English match)',0,'no dots',1,'l-hha'],
+ ['خ','khāʾ','kh as in Scottish "loch"',0,'1 dot above',1,'l-kha'],
+ ['د','dāl','d',1,'no dots',2,'l-dal'],
+ ['ذ','dhāl','dh as in "this"',1,'1 dot above',2,'l-dhal'],
+ ['ر','rāʾ','Tapped or rolled r',1,'no dots',2,'l-ra'],
+ ['ز','zāy','z',1,'1 dot above',2,'l-zay'],
+ ['س','sīn','s',0,'no dots',3,'l-sin'],
+ ['ش','shīn','sh',0,'3 dots above',3,'l-shin'],
+ ['ص','ṣād','Heavy "s": say s with the back of the tongue pulled up and back, which darkens the vowels beside it',0,'no dots',3,'l-sad'],
+ ['ض','ḍād','Heavy "d". The classic "language of ḍād" letter',0,'1 dot above',3,'l-dad'],
+ ['ط','ṭāʾ','Heavy "t"',0,'no dots',4,'l-tta'],
+ ['ظ','ẓāʾ','Heavy "dh" (heavy form of ذ). Many dialects say heavy z',0,'1 dot above',4,'l-zza'],
+ ['ع','ʿayn','Voiced squeeze of the throat (no English match)',0,'no dots',4,'l-ayn'],
+ ['غ','ghayn','Gargled r, like French r',0,'1 dot above',4,'l-ghayn'],
+ ['ف','fāʾ','f',0,'1 dot above',5,'l-fa'],
+ ['ق','qāf','q, from the back of the throat. Dialects vary (see the tip below)',0,'2 dots above',5,'l-qaf'],
+ ['ك','kāf','k',0,'no dots (small hamza-like mark inside)',5,'l-kaf'],
+ ['ل','lām','l',0,'no dots',6,'l-lam'],
+ ['م','mīm','m',0,'no dots',6,'l-mim'],
+ ['ه','hāʾ','h, breathed',0,'no dots',6,'l-ha'],
+ ['و','wāw','w, or long ū',1,'no dots',6,'l-waw']
 ];
-const FAMILIES=['Alif and the "boat" family (same skeleton, dots differ)','The "hook" family','The "reverse-gear" letters (join only to the left)','The "teeth" and "loop" family','Heavy loops and "eye" letters','Fāʾ, qāf and kāf','Round and final letters'];
+const EXTRA_SIGNS=[
+ ['ة','tāʾ marbūṭa','A "closed t" at the end of a word, mostly on feminine nouns. It looks like ه with two dots and joins only to the letter before it. Spoken, it is usually a short "a" or "ah" (صَلَاة ṣalāh). Before an ending or in a possessive phrase it is a "t".'],
+ ['ء','hamza (ʾ)','A catch in the throat, like the pause in "uh-oh". It is written alone on the line (مَاء māʾ) or on a "seat": أ إ (on alif, at the start of many words), ؤ (on wāw), ئ (on a yāʾ shape). Learn the seat rules later; for now, treat أ إ as alif with a catch.']
+];
+const FAMILIES=['Alif and the "boat" family (same skeleton, dots differ)','The "hook" family','The "reverse-gear" letters (they connect to the letter before them, never to the one after)','The "teeth" and "loop" family','Heavy loops and "eye" letters','Fāʾ, qāf and kāf','Round and final letters'];
 const LETTER_TIPS={
- 'ا':'Do not confuse with the number 1 in Eastern Arabic numerals (١). Alif never joins to the letter after it.',
+ 'ا':'Do not confuse with the number 1 in Eastern Arabic numerals (١). Alif connects to the letter before it (on its right) but never to the letter after it (on its left).',
  'ب':'Skeleton shared with ت ث ن ي. Always look at the dots first.',
  'ث':'Shape is ت with a third dot. Say it as "th" in "think", although some dialects say t or s.',
  'ح':'Practise by whispering "ha" as if fogging a mirror, then tighten the throat.',
  'ع':'The hardest sound for English speakers. Imitate the sound of a swallowed "ah" with a squeezed throat. Get a native speaker to correct it.',
- 'ق':'In MSA and Quran recitation, say q from the back of the throat. Yemeni speakers usually say g. Both are right in their register.',
- 'ض':'Often shown as the unique Arabic letter. Heavy, deep d.'
+ 'ق':'In standard Arabic and Quran recitation, say q from the back of the throat. In speech it varies by place. Reference descriptions report g in Ṣanʿānī Arabic (Yemen) and in many Gulf dialects, a glottal stop in Egyptian and in many Levantine city dialects, and q in many other Yemeni dialects. Do not assume which one a Yemeni speaker uses; ask. Use q when reading the Quran.',
+ 'ض':'Often shown as the unique Arabic letter. Heavy, deep d.',
+ 'ج':'A reference description, not a rule for any one speaker: g is reported for Egyptian and for many Yemeni dialects (for example Tihāma); some Ḥaḍramī wadi towns are reported to use a palatal sound. Ask your own speaker, and say j when reading standard Arabic.'
 };
 
 /* ---------- Vocabulary: [ar, translit, english, register, note] ---------- */
 const VOCAB=[
- ['عِلْم','ʿilm','knowledge','MSA','Root ع‑ل‑م (ʿ‑l‑m). Quran 96:5 uses the verb ʿallama. Learn the family together.'],
- ['عَلَّمَ','ʿallama','he taught','MSA','Same root, doubled middle letter. Appears in Quran 96:4–5.'],
- ['عَالِم','ʿālim','scholar, knower','MSA','Same root. Plural ʿulamāʾ.'],
- ['تَعْلِيم','taʿlīm','teaching, education','MSA','Same root.'],
- ['مَعْلُوم','maʿlūm','known','MSA','Same root.'],
- ['عَلَم','ʿalam','flag, sign, landmark','MSA','Related root meaning "sign"; written like عِلْم without vowels, so context matters.'],
- ['بَاب','bāb','door','MSA','Reading word from lesson 001.'],
- ['كِتَاب','kitāb','book','MSA',''],
- ['بَيْت','bayt','house','MSA',''],
- ['مَاء','māʾ','water','MSA',''],
- ['وَلَد','walad','boy','MSA',''],
- ['مَرْحَبًا','marḥaban','hello','MSA','Neutral, widely understood.'],
- ['أَهْلًا وَسَهْلًا','ahlan wa sahlan','welcome','MSA','Reply: ahlan bik / ahlan bīk.'],
- ['صَبَاحُ الْخَيْر','ṣabāḥ al-khayr','good morning','MSA','Reply below.'],
- ['صَبَاحُ النُّور','ṣabāḥ an-nūr','good morning (reply)','MSA','Literally "morning of light".'],
- ['مَسَاءُ الْخَيْر','masāʾ al-khayr','good evening','MSA',''],
- ['السَّلَامُ عَلَيْكُم','as-salāmu ʿalaykum','peace be upon you','Islamic greeting','Used by Muslims in every dialect and language. Arabic-speaking Christians usually use other greetings, so do not assume.'],
- ['وَعَلَيْكُمُ السَّلَام','wa ʿalaykumu s-salām','and upon you, peace','Islamic greeting','The standard reply.'],
- ['كَيْفَ حَالُك؟','kayfa ḥāluk?','how are you? (to a man)','MSA','To a woman: ḥāluki.'],
- ['بِخَيْر، الْحَمْدُ لِلّٰه','bi-khayr, al-ḥamdu lillāh','fine, praise God','Islamic phrase','Everyday politeness for many Muslims. Not a theological statement about you.'],
- ['شُكْرًا','shukran','thank you','MSA',''],
- ['عَفْوًا','ʿafwan','you are welcome / pardon me','MSA',''],
- ['نَعَم','naʿam','yes','MSA',''],
- ['لَا','lā','no','MSA',''],
- ['مَعَ السَّلَامَة','maʿa s-salāma','goodbye','MSA','Literally "with safety".'],
- ['اِسْمِي','ismī','my name is','MSA','Say ismī + your name.'],
- ['مَا اسْمُك؟','mā ismuk?','what is your name?','MSA',''],
- ['إِنْ شَاءَ اللّٰه','in shāʾa llāh','God willing','Islamic phrase','Used for any future plan, including by many Arab Christians.'],
- ['مَا شَاءَ اللّٰه','mā shāʾa llāh','what God has willed (admiration)','Islamic phrase',''],
- ['بِسْمِ اللّٰه','bismillāh','in the name of God','Islamic phrase','Said before eating, starting a task, and opening a surah.'],
- ['اللّٰه','Allāh','God','MSA / Quranic','The Arabic word for God. Arabic-speaking Christians and Jews use it too. Whether the concepts coincide is a theological question, not a linguistic one.'],
- ['أَحَد','aḥad','one, a single','Quranic','Surah 112:1 and 112:4.'],
- ['قُلْ','qul','say!','Quranic','Opening word of Surah 112, 113, 114.'],
- ['رَبّ','rabb','lord, sustainer','Quranic','Also used in ordinary Arabic for a master or owner.'],
- ['صَلَاة','ṣalāh','ritual prayer','Islamic term','Five daily prayers. Different from duʿāʾ (personal supplication).'],
- ['صَوْم','ṣawm','fasting','Islamic term','Ramadan fast from dawn to sunset.'],
- ['زَكَاة','zakāh','obligatory almsgiving','Islamic term','Generally 2.5% of qualifying wealth held for a year.'],
- ['حَجّ','ḥajj','pilgrimage to Mecca','Islamic term',''],
- ['قُرْآن','qurʾān','the Quran, "recitation"','Islamic term',''],
- ['مَسْجِد','masjid','mosque','Islamic term','Literally "place of prostration".'],
- ['مُسْلِم','muslim','Muslim, one who submits','Islamic term',''],
- ['تَوْحِيد','tawḥīd','making one; God\'s oneness','Islamic term','Central doctrine of Islam.'],
- ['عِيسَى','ʿĪsā','Jesus (Quranic and Muslim usage)','Quranic','Arab Christians say Yasūʿ (يَسُوع). Two names, two traditions.'],
- ['مَسِيح','masīḥ','Messiah','Quranic / Christian','Used by Muslims and Arab Christians. Meaning differs by tradition.'],
- ['وَاحِد','wāḥid','one','MSA',''],
- ['اِثْنَان','ithnān','two','MSA',''],
- ['ثَلَاثَة','thalātha','three','MSA',''],
- ['قَات','gāt (qāt)','khat, the leafy stimulant','Yemeni','Spelled with ق. Most Yemeni speakers say gāt. Cultural fixture; ask rather than assume anyone chews it.'],
- ['اللّٰه يُسَلِّمَك','Allāh yisallimak','God keep you safe (reply to thanks or kindness)','Cross-dialect, verify','Widely used in Arabic dialects including Yemen. Check local form with a speaker.'],
- ['إِيش؟','īsh?','what?','Yemeni, verify','Common colloquial "what" in Yemen and beyond. Forms vary by region. Ask a native speaker from your community.']
+ ['عِلْم','ʿilm','knowledge','MSA','Root ع‑ل‑م (ʿ‑l‑m). Quran 96:5 uses the verb ʿallama. Learn the family together.','v001'],
+ ['عَلَّمَ','ʿallama','he taught','MSA','Same root, doubled middle letter. Appears in Quran 96:4–5.','v002'],
+ ['عَالِم','ʿālim','scholar, knower','MSA','Same root. Plural ʿulamāʾ.','v003'],
+ ['تَعْلِيم','taʿlīm','teaching, education','MSA','Same root.','v004'],
+ ['مَعْلُوم','maʿlūm','known','MSA','Same root.','v005'],
+ ['عَلَم','ʿalam','flag, sign, landmark','MSA','Same root ع‑ل‑م (ʿ‑l‑m): a sign or landmark. Written like عِلْم without vowels, so context matters.','v006'],
+ ['بَاب','bāb','door','MSA','A first reading word.','v007'],
+ ['كِتَاب','kitāb','book','MSA','','v008'],
+ ['بَيْت','bayt','house','MSA','','v009'],
+ ['مَاء','māʾ','water','MSA','','v010'],
+ ['وَلَد','walad','boy','MSA','','v011'],
+ ['مَرْحَبًا','marḥaban','hello','MSA','Neutral, widely understood.','v012'],
+ ['أَهْلًا وَسَهْلًا','ahlan wa sahlan','welcome','MSA','Reply: ahlan bik / ahlan bīk.','v013'],
+ ['صَبَاحُ الْخَيْر','ṣabāḥ al-khayr','good morning','MSA','Reply below.','v014'],
+ ['صَبَاحُ النُّور','ṣabāḥ an-nūr','good morning (reply)','MSA','Literally "morning of light".','v015'],
+ ['مَسَاءُ الْخَيْر','masāʾ al-khayr','good evening','MSA','','v016'],
+ ['السَّلَامُ عَلَيْكُم','as-salāmu ʿalaykum','peace be upon you','Islamic greeting','Used by Muslims in every dialect and language. Arabic-speaking Christians usually use other greetings, so do not assume.','v017'],
+ ['وَعَلَيْكُمُ السَّلَام','wa ʿalaykumu s-salām','and upon you, peace','Islamic greeting','The standard reply.','v018'],
+ ['كَيْفَ حَالُك؟','kayfa ḥāluk?','how are you? (to a man)','MSA','To a woman: ḥāluki.','v019'],
+ ['بِخَيْر، الْحَمْدُ لِلّٰه','bi-khayr, al-ḥamdu lillāh','fine, praise God','Islamic phrase','Said every day by Muslims and also by many Arabic-speaking Christians and others. A common way to say "fine, thank God".','v020'],
+ ['شُكْرًا','shukran','thank you','MSA','','v021'],
+ ['عَفْوًا','ʿafwan','you are welcome / pardon me','MSA','','v022'],
+ ['نَعَم','naʿam','yes','MSA','','v023'],
+ ['لَا','lā','no','MSA','','v024'],
+ ['مَعَ السَّلَامَة','maʿa s-salāma','goodbye','MSA','Literally "with safety".','v025'],
+ ['اِسْمِي','ismī','my name is','MSA','Say ismī + your name.','v026'],
+ ['مَا اسْمُك؟','mā ismuk?','what is your name?','MSA','','v027'],
+ ['إِنْ شَاءَ اللّٰه','in shāʾa llāh','God willing','Islamic phrase','Used for any future plan, including by many Arab Christians.','v028'],
+ ['مَا شَاءَ اللّٰه','mā shāʾa llāh','what God has willed (admiration)','Islamic phrase','','v029'],
+ ['بِسْمِ اللّٰه','bismillāh','in the name of God','Islamic phrase','Said before eating, starting a task, and opening a surah.','v030'],
+ ['اللّٰه','Allāh','God','MSA / Quranic','The Arabic word for God. Arabic-speaking Christians and Jews use it too. Whether the concepts coincide is a theological question, not a linguistic one.','v031'],
+ ['أَحَد','aḥad','one, a single','Quranic','Surah 112:1 and 112:4.','v032'],
+ ['قُلْ','qul','say!','Quranic','Opening word of Surah 112, 113, 114.','v033'],
+ ['رَبّ','rabb','lord, sustainer','Quranic','Also used in ordinary Arabic for a master or owner.','v034'],
+ ['صَلَاة','ṣalāh','ritual prayer','Islamic term','Five daily prayers. Different from duʿāʾ (personal supplication).','v035'],
+ ['صَوْم','ṣawm','fasting','Islamic term','Ramadan fast from dawn to sunset.','v036'],
+ ['زَكَاة','zakāh','obligatory almsgiving','Islamic term','Generally 2.5% of qualifying wealth held for a year.','v037'],
+ ['حَجّ','ḥajj','pilgrimage to Mecca','Islamic term','','v038'],
+ ['قُرْآن','qurʾān','the Quran, "recitation"','Islamic term','','v039'],
+ ['مَسْجِد','masjid','mosque','Islamic term','Literally "place of prostration".','v040'],
+ ['مُسْلِم','muslim','Muslim, one who submits','Islamic term','','v041'],
+ ['تَوْحِيد','tawḥīd','making one; God\'s oneness','Islamic term','Central doctrine of Islam.','v042'],
+ ['عِيسَى','ʿĪsā','Jesus (Quranic and Muslim usage)','Quranic','Arab Christians say Yasūʿ (يَسُوع). Two names, two traditions.','v043'],
+ ['مَسِيح','masīḥ','Messiah','Quranic / Christian','Used by Muslims and Arab Christians. Meaning differs by tradition.','v044'],
+ ['وَاحِد','wāḥid','one','MSA','','v045'],
+ ['اِثْنَان','ithnān','two','MSA','','v046'],
+ ['ثَلَاثَة','thalātha','three','MSA','','v047'],
+ ['اللّٰه يِسَلِّمَك','Allāh yisallimak','God keep you safe (reply to thanks or kindness)','Cross-dialect, verify','Dialect form. The vowel marks here follow the dialect pronunciation (yi-); standard Arabic would say yusallim. Check the local form with a speaker.','v049'],
+ ['إِيش؟','īsh?','what?','Yemeni, verify','Common colloquial "what" in Yemen and beyond. Forms vary by region. Ask a native speaker from your community.','v050']
 ];
 
 /* ---------- Dialect target (learner chooses; default is a Yemeni-heritage example) ---------- */
 const DIALECT={name:'Your chosen dialect',group:'Choose one regional dialect, ideally the one spoken by people you will actually talk with',
  hypotheses:[
   'These are questions to check with a native speaker, not facts. Dialect details here are hypotheses.',
-  'ق (qāf) is probably said as g, as in much of Yemen. Example question: how does your speaker say "he said" (قال)?',
+  'ق (qāf) varies across Yemen. Reference descriptions report g in Ṣanʿānī Arabic and q in many other Yemeni dialects. Do not assume. Example question: how does your speaker say "he said" (قال)?',
   'Vocabulary for everyday things (food, family, greetings) will differ from MSA and from other Yemeni cities. Collect the words your own speakers actually use.',
   'Vowels, word endings and "what/why/how" words often differ by region and even by village. Ask which region or village the speaker comes from.',
   'Older and younger speakers, and men and women, may speak differently. Note who said what.'],
@@ -127,13 +155,13 @@ const DIALECT={name:'Your chosen dialect',group:'Choose one regional dialect, id
 const REGISTERS=[
  ['Modern Standard Arabic (MSA, fuṣḥā)','News, books, speeches, formal writing, signs. Nobody\'s mother tongue. Understood across the Arab world. Your reading and writing target.','Primary for script, reading, formal listening.'],
  ['Quranic / Classical Arabic','7th-century Arabic of the Quran, plus recitation rules (tajwīd). Vocabulary and syntax differ from MSA in places. Reciting is easier than understanding.','Read aloud from Month 1. Grammar study after month 6.'],
- ['Yemeni Arabic (a family, not one dialect)','Distinct regional speech. Examples include Ṣanʿānī (highland north), Taʿizzī-Ibbī (south-central), ʿAdanī (Aden), Ḥaḍramī (east) and Tihāmī (west coast), among others. Many Yemeni speakers pronounce ق as g. Features differ between cities and between city and village.','Choose a target dialect with your own speakers in mind and say which one you are using. If you are a heritage learner, a relative\'s speech is your best reference.'],
+ ['Yemeni Arabic (a family, not one dialect)','Distinct regional speech. Examples include Ṣanʿānī (highland north), Taʿizzī-Ibbī (south-central), ʿAdanī (Aden), Ḥaḍramī (east) and Tihāmī (west coast), among others. In Ṣanʿānī, reference descriptions report ق as g, while many other Yemeni dialects are reported to keep q. Features differ between cities and between city and village.','Choose a target dialect with your own speakers in mind and say which one you are using. If you are a heritage learner, a relative\'s speech is your best reference.'],
  ['Other Yemeni-area languages','Socotri, Mahri and other Modern South Arabian languages are Semitic but are separate languages, not Arabic dialects.','Awareness only.']
 ];
 
 /* ---------- Quiz banks ---------- */
 const QB={
- lesson1:{title:'Lesson 001 verification',desc:'Checks what you actually retained from the first lesson.',q:[
+ lesson1:{title:'Foundations check',desc:'Letters, short vowels, a first reading word, a greeting and tawḥīd. Take it cold at the start, then again later.',q:[
   {q:'Which group of letters shares one basic shape and differs only by dots?',o:['ب ت ث','ا د ر','ج ح ع','ص س ط'],a:0,w:'Bāʾ, tāʾ, thāʾ share a skeleton: 1 dot below, 2 above, 3 above.'},
   {q:'How many dots does ث (thāʾ) have, and where?',o:['Three, above','Two, above','One, below','Three, below'],a:0,w:'Three dots above. ت has two above; ب has one below.'},
   {q:'The short vowel mark fatḥa sounds like:',o:['Short "a"','Short "i"','Short "u"','Long "ā"'],a:0,w:'Fatḥa = a, kasra = i, ḍamma = u. Long vowels use ا ي و.'},
@@ -141,7 +169,7 @@ const QB={
   {q:'How do you read بَاب?',o:['bāb','bubb','bayt','tāb'],a:0,w:'ب + long ā + ب = bāb, "door".'},
   {q:'In which direction do you read Arabic?',o:['Right to left','Left to right','Top to bottom','Either, it depends on the word'],a:0,w:'Right to left. Numerals are an exception: they run left to right.'},
   {q:'What is the standard reply to as-salāmu ʿalaykum?',o:['wa ʿalaykumu s-salām','ṣabāḥ an-nūr','shukran','ahlan wa sahlan'],a:0,w:'"And upon you, peace." The reply is traditionally at least as full as the greeting.'},
-  {q:'Alif (ا) is unusual among letters because it:',o:['Never joins to the letter that follows it','Has three dots','Is only used in the Quran','Is always silent'],a:0,w:'Six letters (ا د ذ ر ز و) join only to the previous letter.'},
+  {q:'Alif (ا) is unusual among letters because it:',o:['Never joins to the letter that follows it','Has three dots','Is only used in the Quran','Is always silent'],a:0,w:'Six letters (ا د ذ ر ز و) connect to the letter before them (on their right) but never to the letter after them (on their left).'},
   {q:'Which statement about tawḥīd is correct?',o:['It is the Islamic doctrine of God\'s absolute oneness, a theological claim','It is a historical event of 610 CE','It is one of the five pillars','It is a Yemeni dialect word for prayer'],a:0,w:'Tawḥīd is a belief claim (tag: Belief). The first pillar, the shahāda, is its public declaration.'},
   {q:'Surah 112 (al-Ikhlāṣ) is most centrally about:',o:['God\'s oneness and that God neither begets nor is begotten','The rules of fasting','The story of Moses','The Day of Judgment only'],a:0,w:'It is a four-verse statement of tawḥīd.'}
  ]},
@@ -158,7 +186,7 @@ const QB={
  compare:{title:'Abrahamic comparison',desc:'Fair summaries of what each tradition claims.',q:[
   {q:'Which statement about Jesus in the Quran is accurate?',o:['He is a prophet and the Messiah, born of the virgin Mary, not divine','He is the Son of God','He is rejected entirely as a figure','He is only mentioned once'],a:0,w:'Quran 3:45–59, 19:16–36, 4:171. Islamic doctrine denies his divinity.'},
   {q:'Which verse is the central statement of God\'s oneness in Judaism?',o:['The Shema (Deuteronomy 6:4)','Genesis 1:1','Psalm 23','Isaiah 53'],a:0,w:'"Hear, O Israel: the LORD our God, the LORD is one."'},
-  {q:'A fair description of Christian monotheism is:',o:['Christians say they worship one God in three persons; Muslims and Jews often argue this compromises oneness','Christians worship three separate gods','Christians reject monotheism','Christians and Muslims define God identically'],a:0,w:'The Trinity is the Christian doctrine of one God in three persons. Whether it is compatible with strict monotheism is the disagreement.'},
+  {q:'A fair description of mainstream (Nicene) Christian belief about God is:',o:['Most Christians say they worship one God in three persons; Muslims and Jews often argue this compromises oneness','Christians worship three separate gods','Christians reject monotheism','Christians and Muslims define God identically'],a:0,w:'The Trinity is the doctrine of most Christians (Catholic, Orthodox and most Protestant churches): one God in three persons. Some Christian groups reject it, for example Unitarians and Jehovah\'s Witnesses. Whether the doctrine is compatible with strict monotheism is the disagreement.'},
   {q:'Who is the only woman named in the Quran?',o:['Maryam (Mary)','Khadīja','ʿĀʾisha','Fāṭima'],a:0,w:'Surah 19 is named after her. No other woman is named in the Quran.'},
   {q:'Why are the three traditions called "Abrahamic"?',o:['They each trace their monotheistic heritage to Abraham (Ibrahim)','They were founded in the same city','They share one scripture','They share one law'],a:0,w:'The traditions differ on who carries the covenant and through which son.'},
   {q:'Quran 4:157 on the crucifixion of Jesus is:',o:['A Quranic statement that conflicts with the historical consensus that Jesus was crucified, and Muslim interpreters read it in several ways','Universally read the same way by all Muslim scholars','Evidence that historians reject the crucifixion','A Hadith, not a Quran verse'],a:0,w:'Doctrine and historical judgment are different categories. Muslim exegetes propose substitution, appearance, and other readings.'},
@@ -173,10 +201,10 @@ const QB={
   {q:'Can you tell a Yemeni neighbour\'s sect from their nationality?',o:['No. Yemen has Shāfiʿī Sunnis, Zaydīs, and others, and people are individuals','Yes, all are Zaydi','Yes, all are Sunni','Yes, it depends on the surname'],a:0,w:'Ask respectfully if it matters, and only if the relationship supports it.'}
  ]},
  pillars:{title:'Islamic practice basics',desc:'The Five Pillars and the calendar.',q:[
-  {q:'Which list is the Five Pillars?',o:['Shahāda, ṣalāh, zakāh, ṣawm, ḥajj','Shahāda, ṣalāh, jihād, ṣawm, ḥajj','Tawḥīd, ʿadl, nubuwwa, imāma, maʿād','Wuḍūʾ, ṣalāh, zakāh, ḥajj, ʿumra'],a:0,w:'The list in option 3 is a Twelver Shia formulation of fundamentals (uṣūl al-dīn), a different category.'},
+  {q:'Which list is the Five Pillars?',o:['Shahāda, ṣalāh, zakāh, ṣawm, ḥajj','Shahāda, ṣalāh, jihād, ṣawm, ḥajj','Tawḥīd, ʿadl, nubuwwa, imāma, maʿād','Wuḍūʾ, ṣalāh, zakāh, ḥajj, ʿumra'],a:0,w:'The list tawḥīd, ʿadl, nubuwwa, imāma, maʿād is a Twelver Shia formulation of fundamentals (uṣūl al-dīn), a different category.'},
   {q:'How many surahs are in the Quran?',o:['114','99','30','124'],a:0,w:'Al-Fātiḥa is first; al-Nās is 114th.'},
   {q:'The Islamic calendar is:',o:['Lunar, about 354 days a year, so Ramadan moves earlier each solar year','Solar, like the Gregorian calendar','Fixed to the seasons','A 13-month calendar'],a:0,w:'Year 1 AH began with the Hijra in 622 CE.'},
-  {q:'Ramadan 2027 begins roughly:',o:['Early February 2027, depending on moon sighting or calculation','June 2027','October 2027','March 2027'],a:0,w:'Astronomical estimate near 8 February. Communities differ by a day on sighting versus calculation.'},
+  {q:'Compared with the year before, Ramadan begins on the Gregorian calendar roughly:',o:['10 to 11 days earlier','10 to 11 days later','On the same date','A month later'],a:0,w:'Twelve lunar months last about 354 days, 10 to 11 days fewer than a solar year, so Ramadan moves earlier each year. The exact day depends on moon sighting or calculation, and communities can differ by a day.'},
   {q:'Zakāh is:',o:['Obligatory almsgiving, generally 2.5% of qualifying wealth held for a year','A voluntary tip','A tax on Muslims only for Ramadan','A fine for missing prayer'],a:0,w:'ṣadaqa is voluntary giving.'},
   {q:'Jumuʿa (Friday) prayer differs from daily prayer by including:',o:['A sermon (khuṭba) and a congregational form','No prayer, only a sermon','A required pilgrimage','A fast'],a:0,w:'It replaces the noon prayer for those who attend.'}
  ]}
@@ -188,8 +216,8 @@ const SURAHS={
   verses:[
    {t:'Say: He is God, One.',w:[['قُلْ','qul','say'],['هُوَ','huwa','He'],['ٱللَّهُ','Allāhu','God'],['أَحَدٌ','aḥad','One']]},
    {t:'God, the Eternal Refuge.',w:[['ٱللَّهُ','Allāhu','God'],['ٱلصَّمَدُ','aṣ-ṣamad','the Eternal Refuge (see note)']]},
-   {t:'He has not begotten, and was not begotten.',w:[['لَمْ','lam','not'],['يَلِدْ','yalid','he begets'],['وَلَمْ','wa-lam','and not'],['يُولَدْ','yūlad','he was begotten']]},
-   {t:'And there is none comparable to Him.',w:[['وَلَمْ','wa-lam','and not'],['يَكُن','yakun','has been'],['لَّهُۥ','lahū','to Him'],['كُفُوًا','kufuwan','equal'],['أَحَدٌۢ','aḥad','anyone']]}
+   {t:'He has not begotten, and was not begotten.',w:[['لَمْ','lam','not ("did not" with the next word)'],['يَلِدْ','yalid','beget'],['وَلَمْ','wa-lam','and not'],['يُولَدْ','yūlad','be begotten']]},
+   {t:'And there is none comparable to Him.',w:[['وَلَمْ','wa-lam','and not'],['يَكُن','yakun','be ("has not been" after lam)'],['لَّهُۥ','lahū','to Him'],['كُفُوًا','kufuwan','equal'],['أَحَدٌۢ','aḥad','anyone']]}
   ],
   notes:[
    ['B','Muslims regard this surah as a compact statement of tawḥīd, and a hadith tradition says it is worth a third of the Quran in merit.'],
@@ -212,15 +240,15 @@ const SURAHS={
    ['B','Recited in every unit of the Muslim ritual prayer, so it is the most-recited passage in Islam.'],
    ['X','Verse numbering: the Ḥafṣ count treats the basmala as verse 1. Other counts do not, and instead split the last verse. That is why you will see "7 verses" with different divisions.'],
    ['X','Verse 7 ("those who earned anger", "those who went astray"). Classical commentary often identified these with Jews and Christians. Many modern Muslim scholars read them more broadly. Sources note the Quran itself does not name the groups.'],
-   ['D','Al-ḍāllīn contains a long vowel with a doubled ḍ. If you cannot yet hear the difference, ask a native speaker or reciter to demonstrate.']
+   ['D','In aḍ-ḍāllīn the ḍ is doubled, because the l of al- merges into it. The long ā that follows is held long because it is followed by a doubled l (ll). If you cannot yet hear the difference, ask a native speaker or reciter to demonstrate.']
   ]},
  '113':{name:'al-Falaq',en:'The Daybreak',n:113,meccan:'Meccan or Medinan: scholars differ',
   verses:[
-   {t:'Say: I seek refuge in the Lord of daybreak,',w:[['قُلْ','qul','Say'],['أَعُوذُ','aʿūdhu','I seek refuge'],['بِرَبِّ','birabbi','in the Lord'],['ٱلْفَلَقِ','l-falaqi','of the dawn']]},
+   {t:'Say: I seek refuge in the Lord of daybreak,',w:[['قُلْ','qul','Say'],['أَعُوذُ','aʿūdhu','I seek refuge'],['بِرَبِّ','bi-rabbi','in the Lord'],['ٱلْفَلَقِ','al-falaqi','of the dawn']]},
    {t:'from the evil of what He has created,',w:[['مِن','min','From'],['شَرِّ','sharri','the evil'],['مَا','mā','of what'],['خَلَقَ','khalaqa','He created']]},
-   {t:'and from the evil of darkness when it settles,',w:[['وَمِن','wamin','And from'],['شَرِّ','sharri','the evil'],['غَاسِقٍ','ghāsiqin','of darkness'],['إِذَا','idhā','when'],['وَقَبَ','waqaba','it spreads']]},
-   {t:'and from the evil of those who blow on knots,',w:[['وَمِن','wamin','And from'],['شَرِّ','sharri','the evil'],['ٱلنَّفَّـٰثَـٰتِ','l-nafāthāti','of the blowers'],['فِى','fī','in'],['ٱلْعُقَدِ','l-ʿuqadi','the knots']]},
-   {t:'and from the evil of an envier when he envies.',w:[['وَمِن','wamin','And from'],['شَرِّ','sharri','the evil'],['حَاسِدٍ','ḥāsidin','of an envier'],['إِذَا','idhā','when'],['حَسَدَ','ḥasada','he envies']]}
+   {t:'and from the evil of darkness when it settles,',w:[['وَمِن','wa-min','And from'],['شَرِّ','sharri','the evil'],['غَاسِقٍ','ghāsiqin','of darkness'],['إِذَا','idhā','when'],['وَقَبَ','waqaba','it settles']]},
+   {t:'and from the evil of those who blow on knots,',w:[['وَمِن','wa-min','And from'],['شَرِّ','sharri','the evil'],['ٱلنَّفَّـٰثَـٰتِ','an-naffāthāti','of the blowers'],['فِى','fī','in'],['ٱلْعُقَدِ','al-ʿuqadi','the knots']]},
+   {t:'and from the evil of an envier when he envies.',w:[['وَمِن','wa-min','And from'],['شَرِّ','sharri','the evil'],['حَاسِدٍ','ḥāsidin','of an envier'],['إِذَا','idhā','when'],['حَسَدَ','ḥasada','he envies']]}
   ],
   notes:[
    ['B','With al-Nās (114), these two are called al-Muʿawwidhatān, "the two seeking refuge". Muslim tradition recommends reciting them for protection, for example at night.'],
@@ -229,12 +257,12 @@ const SURAHS={
   ]},
  '114':{name:'al-Nās',en:'People / Mankind',n:114,meccan:'Meccan or Medinan: scholars differ',
   verses:[
-   {t:'Say: I seek refuge in the Lord of people,',w:[['قُلْ','qul','Say'],['أَعُوذُ','aʿūdhu','I seek refuge'],['بِرَبِّ','birabbi','in the Lord'],['ٱلنَّاسِ','l-nāsi','of mankind']]},
-   {t:'the King of people,',w:[['مَلِكِ','maliki','The King'],['ٱلنَّاسِ','l-nāsi','of mankind']]},
-   {t:'the God of people,',w:[['إِلَـٰهِ','ilāhi','The God'],['ٱلنَّاسِ','l-nāsi','of mankind']]},
-   {t:'from the evil of the whisperer who slinks away,',w:[['مِن','min','From'],['شَرِّ','sharri','the evil'],['ٱلْوَسْوَاسِ','l-waswāsi','of the whisperer'],['ٱلْخَنَّاسِ','l-khanāsi','the one who withdraws']]},
-   {t:'who whispers in the hearts of people,',w:[['ٱلَّذِى','alladhī','The one who'],['يُوَسْوِسُ','yuwaswisu','whispers'],['فِى','fī','in'],['صُدُورِ','ṣudūri','the breasts'],['ٱلنَّاسِ','l-nāsi','of mankind']]},
-   {t:'from among jinn and people.',w:[['مِنَ','mina','From'],['ٱلْجِنَّةِ','l-jinati','the jinn'],['وَٱلنَّاسِ','wal-nāsi','and men']]}
+   {t:'Say: I seek refuge in the Lord of people,',w:[['قُلْ','qul','Say'],['أَعُوذُ','aʿūdhu','I seek refuge'],['بِرَبِّ','bi-rabbi','in the Lord'],['ٱلنَّاسِ','an-nāsi','of mankind']]},
+   {t:'the King of people,',w:[['مَلِكِ','maliki','The King'],['ٱلنَّاسِ','an-nāsi','of mankind']]},
+   {t:'the God of people,',w:[['إِلَـٰهِ','ilāhi','The God'],['ٱلنَّاسِ','an-nāsi','of mankind']]},
+   {t:'from the evil of the whisperer who slinks away,',w:[['مِن','min','From'],['شَرِّ','sharri','the evil'],['ٱلْوَسْوَاسِ','al-waswāsi','of the whisperer'],['ٱلْخَنَّاسِ','al-khannāsi','the one who withdraws']]},
+   {t:'who whispers in the hearts of people,',w:[['ٱلَّذِى','alladhī','The one who'],['يُوَسْوِسُ','yuwaswisu','whispers'],['فِى','fī','in'],['صُدُورِ','ṣudūri','the breasts'],['ٱلنَّاسِ','an-nāsi','of mankind']]},
+   {t:'from among jinn and people.',w:[['مِنَ','mina','From'],['ٱلْجِنَّةِ','al-jinnati','the jinn'],['وَٱلنَّاسِ','wan-nāsi','and men']]}
   ],
   notes:[
    ['B','The last surah in the standard order. Lord, King and God are three titles repeated for emphasis, each followed by "of people".'],
@@ -243,9 +271,9 @@ const SURAHS={
   ]},
  '108':{name:'al-Kawthar',en:'Abundance',n:108,meccan:'Meccan or Medinan: scholars differ',
   verses:[
-   {t:'We have given you al-Kawthar.',w:[['إِنَّآ','innā','Indeed, We'],['أَعْطَيْنَـٰكَ','aʿṭaynāka','We have given you'],['ٱلْكَوْثَرَ','l-kawthara','al-Kawthar']]},
-   {t:'So pray to your Lord, and sacrifice.',w:[['فَصَلِّ','faṣalli','So pray'],['لِرَبِّكَ','lirabbika','to your Lord'],['وَٱنْحَرْ','wa-in\'ḥar','and sacrifice']]},
-   {t:'It is the one who hates you who is cut off.',w:[['إِنَّ','inna','Indeed'],['شَانِئَكَ','shāni-aka','your enemy'],['هُوَ','huwa','he (is)'],['ٱلْأَبْتَرُ','l-abtaru','the one cut off']]}
+   {t:'We have given you al-Kawthar.',w:[['إِنَّآ','innā','Indeed, We'],['أَعْطَيْنَـٰكَ','aʿṭaynāka','We have given you'],['ٱلْكَوْثَرَ','al-kawthara','al-Kawthar']]},
+   {t:'So pray to your Lord, and sacrifice.',w:[['فَصَلِّ','faṣalli','So pray'],['لِرَبِّكَ','li-rabbika','to your Lord'],['وَٱنْحَرْ','wa-nḥar','and sacrifice']]},
+   {t:'It is the one who hates you who is cut off.',w:[['إِنَّ','inna','Indeed'],['شَانِئَكَ','shāniʾaka','your enemy'],['هُوَ','huwa','he (is)'],['ٱلْأَبْتَرُ','al-abtaru','the one cut off']]}
   ],
   notes:[
    ['X','al-Kawthar is an abundant, intensive form, "great abundance". Commentators gave several meanings: abundant good, a river or pond in paradise (from hadith reports), prophethood, or the Quran itself.'],
@@ -255,8 +283,8 @@ const SURAHS={
  '103':{name:'al-ʿAṣr',en:'Time / The Declining Day',n:103,meccan:'Meccan by most traditions',
   verses:[
    {t:'By time,',w:[['وَٱلْعَصْرِ','wal-ʿaṣri','By the time']]},
-   {t:'humankind is in loss,',w:[['إِنَّ','inna','Indeed'],['ٱلْإِنسَـٰنَ','l-insāna','mankind'],['لَفِى','lafī','(is) surely, in'],['خُسْرٍ','khus\'rin','loss']]},
-   {t:'except those who believe and do good deeds, and urge one another to truth, and urge one another to patience.',w:[['إِلَّا','illā','Except'],['ٱلَّذِينَ','alladhīna','those who'],['ءَامَنُوا۟','āmanū','believe'],['وَعَمِلُوا۟','waʿamilū','and do'],['ٱلصَّـٰلِحَـٰتِ','l-ṣāliḥāti','righteous deeds'],['وَتَوَاصَوْا۟','watawāṣaw','and enjoin (each other)'],['بِٱلْحَقِّ','bil-ḥaqi','to the truth'],['وَتَوَاصَوْا۟','watawāṣaw','and enjoin (each other)'],['بِٱلصَّبْرِ','bil-ṣabri','to the patience']]}
+   {t:'humankind is in loss,',w:[['إِنَّ','inna','Indeed'],['ٱلْإِنسَـٰنَ','al-insāna','mankind'],['لَفِى','lafī','(is) surely, in'],['خُسْرٍ','khusrin','loss']]},
+   {t:'except those who believe and do good deeds, and urge one another to truth, and urge one another to patience.',w:[['إِلَّا','illā','Except'],['ٱلَّذِينَ','alladhīna','those who'],['ءَامَنُوا۟','āmanū','believe'],['وَعَمِلُوا۟','waʿamilū','and do'],['ٱلصَّـٰلِحَـٰتِ','aṣ-ṣāliḥāti','righteous deeds'],['وَتَوَاصَوْا۟','watawāṣaw','and enjoin (each other)'],['بِٱلْحَقِّ','bil-ḥaqqi','to the truth'],['وَتَوَاصَوْا۟','watawāṣaw','and enjoin (each other)'],['بِٱلصَّبْرِ','biṣ-ṣabri','to the patience']]}
   ],
   notes:[
    ['T','A saying attributed to the early scholar al-Shāfiʿī holds that if people reflected on this surah alone, it would be enough for them. Treat the attribution as traditional, not verified.'],
@@ -279,13 +307,13 @@ const COMPARE=[
  {id:'god',t:'God',intro:'All three claim one God. They disagree about what that means.',
   col:[
    {h:'Judaism',x:'One God, indivisible and without form. The Shema (Deut 6:4) is the central affirmation. Maimonides held that unity excludes any plurality in God.',g:['B']},
-   {h:'Christianity',x:'One God in three persons (Father, Son, Holy Spirit), defined at Nicaea (325) and Constantinople (381). Christians describe this as monotheism.',g:['B']},
+   {h:'Christianity',x:'Most Christians (Catholic, Orthodox and most Protestant churches) hold the Nicene doctrine: one God in three persons (Father, Son, Holy Spirit), formulated at Nicaea (325) and Constantinople (381). Those who hold it describe it as monotheism. Some groups reject it, for example Unitarians and Jehovah\'s Witnesses, and Christian thought about Christ and God before the creeds was more varied than the later formulas.',g:['B','X']},
    {h:'Islam',x:'Tawḥīd: God is one, unique, without partner, parent or child (Q 112). Associating partners with God (shirk) is the gravest sin. Theologians disagree on how to read God\'s attributes.',g:['B']}],
   note:['X','Historians still ask which Christian groups the Quran addresses when it says "do not say three" (4:171, 5:73). Do not assume the Quran\'s description matches Nicene theology, and do not assume it does not.']},
  {id:'jesus',t:'Jesus',intro:'The question closest to your own reading. Keep three questions apart: who was he historically, what does each tradition teach, and what do you find persuasive.',
   col:[
    {h:'Judaism',x:'Not the Messiah and not divine. Jewish views have ranged from silence to polemic. Modern Jewish scholars (Geza Vermes, Amy-Jill Levine) study him as a first-century Jew.',g:['B','X']},
-   {h:'Christianity',x:'The Son of God, fully divine and fully human, crucified and risen. Messiah (Christ). The resurrection is a faith claim.',g:['B']},
+   {h:'Christianity',x:'In mainstream (Nicene) Christianity: the Son of God, fully divine and fully human, crucified and risen. Messiah (Christ). Some Christian groups hold different views of his divinity. The resurrection is a faith claim.',g:['B','X']},
    {h:'Islam',x:'ʿĪsā ibn Maryam: Messiah, prophet and messenger, born of the virgin Mary by God\'s command, worked miracles by God\'s leave, not divine. Quran 4:157 denies he was killed or crucified; readings differ. Muslims expect his return.',g:['B','X']}],
   note:['D','Historians (including sceptical and Christian ones) broadly agree Jesus was a Jewish preacher from Galilee, baptized by John, and crucified under Pontius Pilate. The Islamic account of the crucifixion therefore conflicts with the historical judgment. That is a conflict between doctrine and a historian\'s inference. Neither category can settle the other.']},
  {id:'scripture',t:'Scripture and revelation',intro:'What counts as God\'s word, and how it is read.',
@@ -309,7 +337,7 @@ const COMPARE=[
  {id:'law',t:'Law and practice',intro:'Where the traditions look most alike in daily life.',
   col:[
    {h:'Judaism',x:'Halakha: Sabbath, dietary law (kashrut), prayer, charity (tzedakah), circumcision.',g:['B','C']},
-   {h:'Christianity',x:'Most traditions see the ritual law as fulfilled in Christ. Sacraments, prayer, almsgiving; fasting varies widely.',g:['B','C']},
+   {h:'Christianity',x:'Most Christian traditions see the ritual law as fulfilled in Christ. Sacraments, prayer, almsgiving; fasting varies widely.',g:['B','C']},
    {h:'Islam',x:'Sharia as the divine ideal; fiqh as human jurisprudence; the Five Pillars; halal and haram; zakāh; circumcision for boys is customary.',g:['B','C']}],
   note:['C','Overlaps worth noticing: kosher and halal slaughter, fasting, daily prayer, charity, circumcision. Differences in practice are often local custom rather than doctrine.']}
 ];
@@ -348,7 +376,7 @@ const SS_BRANCHES=[
 const CATS=['Prophet & Quran','Caliphate','Sunni–Shia','Law & texts','Thought','Yemen','Modern & local'];
 const EVENTS=[
  [570,'c. 570','Birth of Muhammad in Mecca','Prophet & Quran','T','The date comes from later Muslim biographies. No contemporary record fixes it. Historians use c. 570 as a convention.'],
- [570,'c. 570','Abraha’s Yemen-based campaign: the “Year of the Elephant”','Yemen','T','Abraha, an Aksumite-backed ruler in Yemen, is known from South Arabian inscriptions. Later Muslim sources link him to an expedition against Mecca in this year, use it to date Muhammad’s birth, and read Quran 105 as alluding to it. The expedition itself rests on tradition, and its date is uncertain.'],
+ [552,'c. 552','Abraha of Ḥimyar campaigns in central Arabia (Murayghān inscription)','Yemen','D','Abraha, an Aksumite-backed ruler in Yemen, left South Arabian inscriptions. The Murayghān inscription (Ry 506) is usually dated to 552 CE and records a campaign in central Arabia. Later Muslim sources tell of an expedition against Mecca in the “Year of the Elephant” (Quran 105 is read as alluding to it) and use it to date Muhammad’s birth to about 570. Historians debate whether these are the same episode and how to date it.','Ry 506 (Murayghān 1), dated to about 552 CE by A. F. L. Beeston; see the Bulletin of the School of Oriental and African Studies, “Notes on the Mureighan Inscription”. Human review still needed.'],
  [630,'c. 630–632','Yemen accepts Islam; envoys including Muʿādh ibn Jabal sent to teach','Yemen','T','Later Muslim sources report that the governor Bādhān accepted Islam and that envoys including Muʿādh ibn Jabal and ʿAlī were sent to Yemen. Details and dates differ between accounts.'],
  [728,'728','Ḥasan al-Baṣrī dies','Thought','D','A preacher and ascetic in Basra, remembered in both Sunni and Sufi tradition. His sermons on sincerity and moral accountability shaped early Muslim thought.'],
  [748,'c. 748','Wāṣil ibn ʿAṭāʾ dies; origins of the Muʿtazila','Thought','X','Later sources say Wāṣil separated from the circle of al-Ḥasan al-Baṣrī and founded the Muʿtazila, a school that stressed reason and divine justice. Historians debate how early it formed as a distinct school.'],
@@ -374,7 +402,7 @@ const EVENTS=[
  [1229,'1229–1454','Rasulid dynasty in Yemen','Yemen','D','A Sunni (Shāfiʿī) dynasty centred on Taʿizz and Zabīd, remembered for learning and trade.'],
  [1258,'1258','Mongols sack Baghdad','Caliphate','D','Ends the Abbasid caliphate in Baghdad.'],
  [1273,'1273','Rumi dies','Thought','D','Persian poet and Sufi whose Masnavi is among the most-read poems in the world.'],
- [1924,'1924','Ottoman caliphate abolished','Caliphate','D','End of the last institution claiming to be the caliphate.'],
+ [1924,'3 Mar 1924','Turkish Grand National Assembly abolishes the caliphate','Caliphate','D','The Ottoman sultanate had already been abolished on 1 November 1922. On 3 March 1924 the Assembly abolished the caliphate itself, which the Ottoman dynasty had held, and sent the dynasty into exile. No later claimant has won broad recognition across the Muslim world.','Decision of the Grand National Assembly of Turkey, 3 March 1924. Checked against general reference articles only. Human review still needed.'],
  [1914,'1914','Ford\'s five-dollar day draws workers to Detroit','Modern & local','D','Arab immigrants were among those drawn to Detroit-area factories in the early twentieth century. Confirm local detail at the Arab American National Museum.'],
  [1962,'1962','North Yemen revolution ends the Zaydī imamate','Yemen','D','Begins a civil war between republicans and royalists.'],
  [1990,'1990','Yemen unifies','Yemen','D','North and South Yemen merge.'],
@@ -392,9 +420,9 @@ const DB_ITEMS=[
  {id:'where',t:'Ask which region or village your speaker comes from',d:'Dialects vary inside countries. Knowing the region tells you what to expect and what to ask.',tag:'With consent'},
  {id:'food',t:'Order at a Yemeni restaurant or bakery in Arabic',d:'Learn the names of 3 dishes and the phrase for "please". Ask staff what they recommend.',tag:'Free'},
  {id:'friday',t:'Attend a Friday khuṭba as a guest',d:'Ask first. Dress modestly, arrive early, remove shoes, sit at the back, do not join the prayer rows unless invited. Women usually have a separate area.',tag:'Ask first'},
- {id:'iftar',t:'Attend an iftar during Ramadan (about 8 Feb – 9 Mar 2027)',d:'Ramadan 2027 is estimated to begin around 8 February, depending on moon sighting. Accept an invitation or ask a mosque about guest iftars.',tag:'Seasonal'},
- {id:'eid',t:'Greet someone on Eid al-Fiṭr (about 9–10 Mar 2027)',d:'Say "ʿīd mubārak". Do not turn it into a debate.',tag:'Seasonal'},
- {id:'ashura',t:'Learn about Ashura before observing it (about 15 Jun 2027)',d:'The Sunni–Shia unit in this plan runs in month 6 so you can read before Muharram begins (about 6 Jun 2027). Attend only by invitation or at an event advertised as open to the public.',tag:'Seasonal'},
+ {id:'iftar',t:'Attend an iftar during Ramadan (about 8 Feb – 9 Mar 2027)',d:'Ramadan 2027 is estimated to begin around 8 February, depending on moon sighting. Accept an invitation or ask a mosque about guest iftars.',tag:'Seasonal (2027 dates)'},
+ {id:'eid',t:'Greet someone on Eid al-Fiṭr (about 9–10 Mar 2027)',d:'Say "ʿīd mubārak". Do not turn it into a debate.',tag:'Seasonal (2027 dates)'},
+ {id:'ashura',t:'Learn about Ashura before observing it (about 15 Jun 2027)',d:'The Sunni–Shia unit in this plan runs in month 6 so you can read before Muharram begins (about 6 Jun 2027). Attend only by invitation or at an event advertised as open to the public.',tag:'Seasonal (2027 dates)'},
  {id:'interfaith',t:'Attend an interfaith or Christian–Muslim dialogue event',d:'Search local church, synagogue and mosque calendars. I could not verify a recurring event, so treat any listing as unconfirmed.',tag:'Verify'},
  {id:'imam',t:'Have one structured conversation with an imam or community chaplain',d:'Prepare 5 questions from the Journal. Ask for 30 minutes. Offer a donation to the mosque if they offer time.',tag:'Call first'},
  {id:'church',t:'Talk with a priest, pastor or rabbi about the same questions',d:'Balance matters. Ask each of them the same question, for example: "Who is Jesus, and how do you answer the Muslim view?"',tag:'Balance'},
@@ -425,18 +453,18 @@ const PROMPTS=[
 
 /* ---------- Roadmap and can-do gates ---------- */
 const ROAD=[
- {m:'Foundations I',ph:'Foundation',is:'How we know what we know (Quran, hadith, sira, archaeology). Arabia before Islam. Life of Muhammad with evidence grades. Five Pillars as lived practice. A light Jesus thread.',ar:'28 letters in shape families, long and short vowels, sound-first. Surah 112 and 1 by ear. 8 greetings. Choose one active variety: MSA pronunciation.',chg:'Moved: comparative theology reduced to a monthly thread until month 10. Added: evidence literacy.',cal:'Start 10 Dec 2026.'},
- {m:'Foundations II',ph:'Foundation',is:'Quran: structure, recitation, translations compared. Prayer and mosque etiquette. Introduction to Ramadan.',ar:'All 28 letters in four positions. Vowelled reading of 3-letter words. First 150 words. Start listening to Yemeni speech without speaking it.',chg:'Added: Ramadan pre-teaching one month early.',cal:'Ramadan begins about 8 Feb 2027.'},
- {m:'Practice',ph:'Practice',is:'Observe and ask: Ramadan, Eid, one prayer as guest. Hadith: what it is, how chains are judged.',ar:'Handwriting, connected forms, simple sentences. Choose a dialect target and begin the phrase collector.',chg:'Kept: Ramadan month. Choose a dialect target. Month-6 check-in.',cal:'Ramadan about 8 Feb to 9 Mar 2027. Eid about 9–10 Mar.'},
+ {m:'Foundations I',ph:'Foundation',is:'How we know what we know (Quran, hadith, sira, archaeology). Arabia before Islam. Life of Muhammad with evidence grades. Five Pillars as lived practice. A light Jesus thread.',ar:'28 letters in shape families, long and short vowels, sound-first. Surah 112 and 1 by ear. 8 greetings. Choose one active variety: MSA pronunciation.',chg:'Moved: comparative theology reduced to a monthly thread until month 10. Added: evidence literacy.',cal:''},
+ {m:'Foundations II',ph:'Foundation',is:'Quran: structure, recitation, translations compared. Prayer and mosque etiquette. Introduction to Ramadan.',ar:'All 28 letters in four positions. Vowelled reading of 3-letter words. First 150 words. Start listening to Yemeni speech without speaking it.',chg:'Added: Ramadan pre-teaching one month early.',cal:'In the 2026–27 plan year, Ramadan begins about 8 Feb 2027.'},
+ {m:'Practice',ph:'Practice',is:'Observe and ask: Ramadan, Eid, one prayer as guest. Hadith: what it is, how chains are judged.',ar:'Handwriting, connected forms, simple sentences. Choose a dialect target and begin the phrase collector.',chg:'Kept: Ramadan month. Choose a dialect target. Month-6 check-in.',cal:'In the 2026–27 plan year: Ramadan about 8 Feb to 9 Mar 2027, Eid about 9–10 Mar.'},
  {m:'Early history',ph:'Intellect',is:'The first four caliphs, Umayyads, Abbasids. Sources and their biases. How hadith and law emerged historically.',ar:'Present-tense verbs, pronouns. Unvowelled familiar words. Small-talk exchange.',chg:'Moved: history before hadith criticism and law.',cal:''},
  {m:'Law and theology',ph:'Intellect',is:'Sharia vs fiqh. Four Sunni schools. Kalām: Ashʿarī, Muʿtazilī, Māturīdī. Theodicy and free will.',ar:'60–80-word vowelled paragraphs. Ordering food and asking prices. Quran phrases at sentence level.',chg:'Moved: law after history.',cal:''},
- {m:'Sunni and Shia',ph:'Intellect',is:'Succession, Karbala, Twelver, Zaydī, Ismāʿīlī. Yemen\'s religious map. Read before Muharram.',ar:'Past tense. Differences between your chosen dialect and MSA, found in a speaker\'s own phrases.',chg:'Moved from months 4–6 start to month 6 so it precedes Ashura.',cal:'Muharram begins about 6 Jun; Ashura about 15 Jun 2027.'},
+ {m:'Sunni and Shia',ph:'Intellect',is:'Succession, Karbala, Twelver, Zaydī, Ismāʿīlī. Yemen\'s religious map. Read before Muharram.',ar:'Past tense. Differences between your chosen dialect and MSA, found in a speaker\'s own phrases.',chg:'Moved from months 4–6 start to month 6 so it precedes Ashura.',cal:'In the 2026–27 plan year: Muharram begins about 6 Jun and Ashura about 15 Jun 2027.'},
  {m:'Sufism and philosophy',ph:'Intellect',is:'Sufism, Rumi, al-Ghazālī\'s Munqidh, Ibn Sīnā, Ibn Rushd, Ibn Ṭufayl. Mysticism and its critics.',ar:'5-minute conversations with repair strategies. Short headlines with a dictionary.',chg:'Kept, but split from jurisprudence.',cal:'Mid-year review of method.'},
  {m:'Ethics and family',ph:'Reflection',is:'Accountability, forgiveness, charity, fatherhood, family, justice. Compare Jewish, Christian and Muslim ethics.',ar:'600+ words. 2-minute talk about your day. 5 connected sentences written by hand.',chg:'Kept.',cal:''},
  {m:'Islam in America and hard questions',ph:'Reflection',is:'Muslim communities in America, Black Muslim history, Arab Christians, women in law and history, jihad, apostasy, politics and prejudice.',ar:'Graded reader (A2). 10-minute conversation about family and work.',chg:'Added: missing from the original plan.',cal:''},
  {m:'Critical comparison',ph:'Synthesis',is:'Historical-critical debates on the Quran. Jesus in Quran, Gospels and Jewish sources. Tafsir.',ar:'Translate a 3-sentence passage with a dictionary. Dialect listening, 3-minute clip.',chg:'Moved here: deep comparative theology after you have foundations.',cal:''},
  {m:'Steelman and decide',ph:'Synthesis',is:'Write the strongest case for each viewpoint including secular critique and ex-Muslim voices. List unresolved questions.',ar:'Primary source passage with help. Prepare capstone.',chg:'Added: adversarial reading.',cal:''},
- {m:'Capstone',ph:'Synthesis',is:'Capstone portfolio and a plain statement of what you think now and why, tagged by evidence type. Plan next year in any direction.',ar:'5-minute prepared talk in Arabic. Cumulative language test.',chg:'Kept. Added: no predetermined outcome.',cal:'About 10 Dec 2027.'}
+ {m:'Capstone',ph:'Synthesis',is:'Capstone portfolio and a plain statement of what you think now and why, tagged by evidence type. Plan next year in any direction.',ar:'5-minute prepared talk in Arabic. Cumulative language test.',chg:'Kept. Added: no predetermined outcome.',cal:''}
 ];
 const CANDO=[
  ['Recognize and name the first 12 letters in isolated form','Read the short vowels (fatḥa, kasra, ḍamma, sukūn) on single words aloud','Say and understand 8 greetings and politeness phrases','Explain tawḥīd in my own words and attribute it correctly ("Muslims believe…")','Tell a traditional claim from a historical consensus using the evidence tags'],
@@ -453,28 +481,20 @@ const CANDO=[
  ['Complete the capstone portfolio','Pass the cumulative language check at my target level','Give a 5-minute prepared talk in Arabic','Write "what I think now and why" with evidence tags','Choose a next-year plan, whatever direction it takes']
 ];
 
-/* ---------- Audit ---------- */
-const AUDIT_OK=[
- 'Daily rhythm. Short, frequent sessions are better than long weekly ones for language and for retention.',
- 'The letter order ا ب ت ث groups by shape. Learn letters in shape families, not alphabetical order. This is the right instinct.',
- 'Bundling Islamic studies, script, speaking and review every day keeps the content from drifting away from the language.',
- 'Local immersion in Dearborn is a real advantage. Most learners have to invent it.',
- 'Comparative interest in Jesus and the Abrahamic traditions is a legitimate starting point, and the curriculum respects it.'
-];
-const AUDIT=[
- {s:'High',t:'Three Arabics at once for a true beginner',f:'The plan teaches Modern Standard Arabic, Yemeni dialect and Quranic Arabic from week 1. Arabic is diglossic: the written standard and the spoken dialects differ in pronunciation, grammar and vocabulary. Three targets split scarce hours.',x:'Choose one active (producing) variety at a time. Months 1–3: script, MSA pronunciation, Quran by ear and recitation. Dialect is listening and shared phrases until you know where your conversation partners come from. Quranic grammar waits until month 6.'},
- {s:'High',t:'The proficiency expectation is not realistic',f:'35 minutes × 365 days ≈ 213 hours total; about 122 hours of Arabic at 20 minutes a day. The U.S. Foreign Service Institute rates Arabic in its hardest language category, about 2,200 class hours for professional proficiency. You will spend about 5.5% of that. "Conversational proficiency" is overstated.',x:'Realistic year-one target: confident script, fluent reading of vowelled text, 600–900 words, and survival conversation in one dialect (about CEFR A1 to A2). I labelled the can-do statements accordingly. Add 20 minutes of native-speaker contact a week to approach the high end.'},
- {s:'High',t:'Mastery has not been measured, and a daily test is not a measurement',f:'If mastery has not been assessed, A scheduled chat lesson has no reliable memory of you between sessions, so "cumulative" review cannot be verified. Without a ledger, progress is whatever the AI says it is.',x:'This portal keeps the ledger: a baseline check, spaced-repetition scheduling, quiz logs, can-do gates, and an export packet you paste into ChatGPT so it works from your data, not its memory.'},
- {s:'Medium',t:'Ten-minute blocks cannot carry speaking',f:'Ten minutes of text chat is listening and reading, not pronunciation practice. A text-only AI cannot hear you. Arabic has sounds (ع ح خ غ ق and the heavy letters) that need feedback from a human ear.',x:'Pair the daily chat with 20–30 minutes a week with a native speaker or paid tutor. Use shadowing (repeat after audio) and record yourself. Expect pronunciation to improve only with feedback.'},
- {s:'Medium',t:'Sequencing: comparative theology before foundations',f:'Month 1 opens with tawḥīd and comparative theology. That frames Judaism and Christianity through an Islamic yardstick before you know the sources or the history. It also shortens the part you most need: how scholars know what they claim to know.',x:'Month 1 starts with evidence literacy and context, with a light monthly Jesus thread so your core interest is never dropped. Deep comparative work runs in months 10–11, when you can read the sources critically.'},
- {s:'Medium',t:'Doctrine presented as fact; religious voices not attributed',f:'"The absolute oneness of God" is a theological claim. Presented without attribution, it teaches belief as fact. The opposite bias also exists: sceptical framing that treats belief as mistake. Either way, you cannot tell what is evidence and what is faith.',x:'Every statement carries an evidence tag (Consensus, Traditional, Disputed, Belief, Cultural) and attributes the voice ("Muslims believe…", "Historians argue…"). Each tradition is described first in its own terms. Critics and defenders are both read.'},
- {s:'Medium',t:'Sunni–Shia unit lands in the wrong month; Ramadan needs lead time',f:'Months 4–6 cover hadith, law, history, Sunni–Shia and Sufism together. Ashura falls about 15 June 2027, which is the start of month 7. Ramadan begins about 8 February, which is month 3.',x:'Sunni–Shia moved to month 6 so you read before Muharram. Ramadan content starts in month 2.'},
- {s:'Medium',t:'Omissions that matter in Dearborn',f:'Missing: Arab Christians and other non-Muslim Arabs; non-Arab Muslims (the majority); Muslim women\'s voices; African American Muslim history; Islamic art and architecture; difficult questions (jihad, apostasy, politics, prejudice); the Hajj as lived pilgrimage; tafsir (how the Quran has been interpreted).',x:'Months 9–10 add these. The vocabulary deck and etiquette notes already flag "Arab ≠ Muslim".'},
- {s:'Medium',t:'Lesson 001 is overloaded and starts with transliteration',f:'Four letters, vowels, greetings, formal vs conversational, Surah 112, ten questions and twelve flashcards in 35 minutes. Heavy transliteration builds a crutch that is hard to remove.',x:'Sound-first, script-second. Surah 112 is for listening and recitation until you can decode it. Wean off transliteration by week 6. The portal hides transliteration by default in review after a card is mature.'},
- {s:'Medium',t:'Local assignments need verification',f:'Recommendations for specific mosques and events need current hours, rules and consent. Tour schedules are not consistently documented in public listings.',x:'Every local item in this portal is marked with how to verify it. Nothing is presented as confirmed. Native-speaker contacts are treated as guests and helpers, not unpaid teachers.'},
- {s:'Low',t:'Burnout risk in a 365-day plan',f:'No rest or consolidation weeks. Missed days compound.',x:'Plan six days a week. Keep a catch-up day. Consolidation weeks in months 4, 8 and 12. Progress is by mastery gates, not calendar dates.'},
- {s:'Low',t:'No decision-neutral design',f:'A programme that ends in "reflection" can drift toward a destination. A learner may not have decided whether study leads to conversion.',x:'The capstone asks you to write your current view with evidence tags, steelman the alternatives, and choose a next-year plan in any direction. The portal never counts a viewpoint as progress.'},
- {s:'Low',t:'Progress is not portable',f:'A chat-only programme leaves your records in one vendor\'s history.',x:'This portal exports one JSON file, a printable summary and a paste-ready handoff for any AI.'}
+/* ---------- Content review status ---------- */
+/* Shown on the About page. "AI-checked" means an AI compared the item with online reference descriptions; it is NOT expert review.
+   Change a status to a reviewer's name and date only when a qualified person has actually reviewed that area. */
+const CONTENT_STATUS=[
+ {a:'Arabic letters, names, shapes and joining',basis:'AI-drafted from standard descriptions of the Arabic script.',review:'Not reviewed by a qualified Arabic teacher.',open:'Letter-name transliteration choices; the heavy-letter and dialect notes under each letter.'},
+ {a:'Sound descriptions (ج ص ق ع ح خ غ)',basis:'AI-drafted. Regional examples were compared with online reference descriptions of dialects.',review:'AI-checked only. Not reviewed by a phonetician or native speaker.',open:'Every dialect example. Ask a speaker of the dialect you want.'},
+ {a:'Vocabulary (49 words) and transliteration',basis:'AI-drafted. Mostly Modern Standard Arabic and Islamic or Quranic terms; one cross-dialect and one Yemeni item are marked verify.',review:'Not reviewed by a native speaker.',open:'Vowel marks, transliteration, and the greeting replies.'},
+ {a:'Quran short surahs: text, glosses, transliteration',basis:'The Arabic of all 28 verses was compared by machine with the Quran.com Uthmani text on 12 Dec 2026 and matched. Glosses, transliteration and notes were written by an AI.',review:'Arabic: machine-compared, not read by a qualified reciter or checked against a printed mushaf. Glosses, transliteration and notes: not reviewed.',open:'Word-by-word glosses, assimilation and gemination in the transliteration, the tajwīd notes, and the translation lines.'},
+ {a:'Basics and pillars (quizzes)',basis:'AI-drafted from widely taught descriptions.',review:'Not reviewed by a qualified teacher.',open:'Wording of each answer, especially anything attributed to a tradition.'},
+ {a:'Sunni and Shia comparison',basis:'AI-drafted; each row is tagged consensus, traditional, disputed, belief or cultural.',review:'Not reviewed by a Sunni or Shia scholar.',open:'Row wording and tags. A scholar from each tradition should check their own side.'},
+ {a:'Comparative religion table (Islam, Judaism, Christianity)',basis:'AI-drafted. Christianity columns are limited to the mainstream (Nicene) churches and say so.',review:'Not reviewed by a scholar of any of the three traditions.',open:'Whether each claim is stated fairly in the voice of the tradition it describes.'},
+ {a:'Timeline of events',basis:'AI-drafted; two events carry a reference. The 552 Murayghān inscription date and the 1922 and 1924 Ottoman dates were compared with online reference sources.',review:'AI-checked only for those items; the rest is unchecked. Not reviewed by a historian.',open:'Dates, wording and a reference for every event.'},
+ {a:'12-month plan, can-do statements and gates',basis:'AI-drafted from a plan supplied by the owner and revised.',review:'Not reviewed by a language teacher. The hour estimates are rough.',open:'Whether the order and pace suit a real beginner and a real heritage learner.'},
+ {a:'Dearborn local information',basis:'From public listings at the time of writing.',review:'Not verified in person.',open:'Hours, addresses, phone numbers and who welcomes visitors. Confirm before you go.'}
 ];
 const SOURCES=[
  ['Primary and in-translation',[

@@ -2,18 +2,20 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ilm Portal</title>
-<meta name="claude:search" content="A personal 12-month study portal for Islamic studies and Arabic: curriculum audit, roadmap, interactive alphabet with handwriting practice, spaced-repetition flashcards, quizzes, Quran reading companion, comparative religion library, timelines, Sunni and Shia comparison, Dearborn immersion tracker, journal, monthly assessments and portable progress export. Looks like a manuscript-inspired study notebook with a sidebar.">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="style.css">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#14212B">
+<meta name="description" content="A self-study portal for Islamic studies and Arabic. Runs in your browser; progress stays on your device.">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Ilm Portal">
 </head>
 <body>
+<div id="storebar" role="alert" hidden></div>
 <div class="app">
   <aside class="side" id="side">
     <div class="sidehead"><a class="brand" href="#home"><span class="brand-ar" lang="ar" dir="rtl">عِلْم</span><span class="brand-t">Ilm Portal<small>12-month study ledger</small></span></a><button class="sidetoggle" id="sidetoggle" data-a="side-toggle" aria-label="Collapse menu" aria-expanded="true" title="Collapse menu">«</button></div>
@@ -24,7 +26,6 @@
   <main class="main" id="main" tabindex="-1"></main>
 </div>
 <nav class="tabbar" id="tabbar" aria-label="Main sections"></nav>
-<div class="sheet" id="sheet" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="data.js"></script>
 <script src="app.js"></script>
