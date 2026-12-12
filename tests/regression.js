@@ -428,7 +428,7 @@ async function main() {
     // the Today page
     await go(page, 'today');
     const today = await mainText(page);
-    assert(/Today's session · 35 minutes/.test(today));
+    assert(/Today's session · suggested 35 minutes/.test(today));
     for (const [n, m] of model.blocks) assert(new RegExp(n + ' · ' + m + ' min').test(today), 'Today block missing: ' + n + ' ' + m);
     const btns = await page.$$eval('[data-a=tm-set]', els => els.map(e => +e.dataset.m));
     assert(btns.includes(35), 'no 35-minute timer preset'); assert.deepStrictEqual([...new Set(btns)].sort((a, b) => a - b), [5, 8, 9, 35]);
@@ -456,7 +456,7 @@ async function main() {
     await go(page, 'backup'); const pk = await page.inputValue('#hand');
     assert(/DAILY ROUTINE \(35 min\): Remember 5, Learn 8, Read and listen 8, Apply 9, Reflect 5/.test(pk), 'handoff routine line is wrong');
     assert(/about 35 minutes a day/.test(pk));
-    await go(page, 'start'); assert(/A full day is 35 minutes in five blocks \(Remember 5, Learn 8, Read and listen 8, Apply 9, Reflect 5\)/.test(await mainText(page)));
+    await go(page, 'start'); assert(/A suggested full day is 35 minutes in five blocks \(Remember 5, Learn 8, Read and listen 8, Apply 9, Reflect 5\)/.test(await mainText(page)));
     // static source scan: no leftover hard-coded alternatives in the shipped files
     for (const f of ['data.js', 'app.js', 'index.html', 'README.md']) { const src = fs.readFileSync(path.join(ROOT, f), 'utf8'); assert(!/\b(45|10)[- ]minute (day|session|block)|35\s*\+\s*10|10 minutes of text chat/i.test(src), f + ' still contains an old time model'); }
     // the printable summary, if any, also uses the model
@@ -733,6 +733,43 @@ async function main() {
     for (const m of txt.matchAll(/reviewed by/gi)) assert(/\bnot\b/i.test(txt.slice(Math.max(0, m.index - 20), m.index)), 'a "reviewed by" claim without a reviewer: ' + txt.slice(Math.max(0, m.index - 30), m.index + 40).replace(/\s+/g, ' '));
     const dd = await page.evaluate(() => ({ al: VOCAB.some(v => /الضالين|ٱلضَّآلِّينَ/.test(v[0])), s1: JSON.stringify(SURAHS['1']) })); assert(/aḍ-ḍāllīn/.test(dd.s1), 'al-Fātiḥa note on aḍ-ḍāllīn missing');
     noPageErrors(page, 'content'); await page.context().close();
+  });
+
+  await test('X16 purpose statement: one source, shown where promised, claims checked, corrections logged', async () => {
+    const page = await newPage({ state: rich() });
+    const norm = t => t.replace(/\s+/g, ' ').trim();
+    const C = await page.evaluate(() => ({ c: CHARTER, url: CORRECTIONS_URL, log: CORRECTIONS, ver: APP_VERSION }));
+    // 1 the About page shows every part of the charter, the principles, the tagline, the corrections link and every logged change
+    await go(page, 'about'); const about = norm(await mainText(page));
+    for (const k of ['purpose', 'knowledge', 'freedom', 'privacy']) assert(about.includes(norm(C.c[k])), 'About is missing the charter ' + k);
+    for (const pr of C.c.principles) assert(about.includes(pr), 'About is missing the principle: ' + pr);
+    assert(about.includes(C.c.tagline), 'About is missing the English tagline');
+    const link = await page.$eval('#main a[href="' + C.url + '"]', a => ({ t: a.target, r: a.rel })); assert.strictEqual(link.t, '_blank'); assert(/noopener/.test(link.r));
+    for (const e of C.log) assert(about.includes(e.d) && about.includes(e.v) && about.includes(norm(e.t).slice(0, 40)), 'a logged change is not shown: ' + e.v);
+    // a version bump must come with a log entry
+    assert.strictEqual(C.log[0].v, C.ver, 'the newest CORRECTIONS entry is not for APP_VERSION ' + C.ver);
+    // 2 Home shows the principles and points to the full text
+    await go(page, 'home'); const home = norm(await mainText(page));
+    for (const pr of C.c.principles) assert(home.includes(pr), 'Home is missing the principle: ' + pr);
+    assert(await page.$('#main a[href="#about"]'), 'Home does not link to the full purpose statement');
+    // 3 the AI-tutor packet carries the charter's tutor rule (the same text, not a copy that can drift)
+    await go(page, 'backup'); const pk = norm(await page.inputValue('#hand'));
+    assert(pk.includes(norm(C.c.tutor)), 'the tutor packet does not carry CHARTER.tutor');
+    assert((pk.match(/steer/gi) || []).length === 1, 'the tutor packet states the neutrality rule more than once or in another wording');
+    // 4 the README quotes the charter
+    const readme = norm(fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8'));
+    assert(readme.includes(norm(C.c.purpose)), 'README does not quote the purpose'); assert(readme.includes(norm(C.c.freedom)), 'README does not quote the freedom paragraph');
+    for (const pr of C.c.principles) assert(readme.includes(pr), 'README is missing the principle: ' + pr);
+    // 5 claims that must stay true: no promise of balance or verification, no analytics code, no sign-in fields
+    for (const k of ['purpose', 'knowledge', 'freedom', 'privacy']) assert(!/\b(balanced|unbiased|impartial|verified|guaranteed|authoritative)\b/i.test(C.c[k]), 'the charter makes a claim the portal cannot back: ' + k);
+    for (const f of ['index.html', 'app.js', 'data.js', 'sw.js']) assert(!/googletagmanager|google-analytics|gtag\(|plausible\.io|matomo|mixpanel|segment\.(com|io)|hotjar|fullstory|posthog|sentry\.io/i.test(fs.readFileSync(path.join(ROOT, f), 'utf8')), 'analytics code found in ' + f);
+    for (const f of ['app.js', 'data.js', 'README.md']) assert(!/nothing (you study )?(is )?sent anywhere/i.test(fs.readFileSync(path.join(ROOT, f), 'utf8')), 'an absolute "nothing is sent" claim is back in ' + f + ' (speech services and AI tutors can send text)');
+    for (const v of ALL_VIEWS) { await go(page, v); assert.strictEqual(await page.$$eval('#main input[type=password],#main input[type=email]', e => e.length), 0, 'a sign-in style field on ' + v); }
+    // 6 the plan reads as a suggestion: the day count is "Plan day N", and no page presents it as a bare "Day N of 365"
+    await go(page, 'today'); const td = await mainText(page); assert(/Plan day \d+ of 365/i.test(td), 'Today does not say "Plan day"');
+    for (const [v, txt] of [['home', home], ['today', td], ['backup', pk]]) assert(!/(?<!Plan )\bday \d+ of 365/i.test(txt), 'a bare "Day N of 365" is back on ' + v);
+    assert(/not a deadline|rather than a deadline/.test(td) || /not a deadline/.test(pk), 'the plan is not described as a suggestion');
+    noPageErrors(page, 'charter'); await page.context().close();
   });
 
   await browser.close(); srv.close();

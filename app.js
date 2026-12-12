@@ -278,7 +278,8 @@ function renderNav(cur){
 
 /* ---------- views ---------- */
 const SITE_URL='https://ilmportal.github.io/',SHARE_TEXT='Ilm Portal: a free study tool for Arabic and Islamic teachings. No account needed. Works on phones, iPads and computers.';
-function shareCard(){return `<div class="card" style="margin-top:14px"><h3>Share Ilm Portal</h3><p class="small">Send the link to someone who might find it useful. It is free, needs no account, and nothing you study is sent anywhere.</p><p class="small"><code>${SITE_URL}</code></p><div class="row"><button class="btn pri" data-a="share-site">Share</button><button class="btn" data-a="copy-link">Copy link</button><a class="btn" href="invitation-card.png" target="_blank" rel="noopener">Invitation card</a></div></div>`}
+function principlesList(){return `<ul class="prin">${CHARTER.principles.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`}
+function shareCard(){return `<div class="card" style="margin-top:14px"><h3>Share Ilm Portal</h3><p class="small">Send the link to someone who might find it useful. It is free, needs no account, and the portal itself does not send what you study anywhere.</p><p class="small"><code>${SITE_URL}</code></p><div class="row"><button class="btn pri" data-a="share-site">Share</button><button class="btn" data-a="copy-link">Copy link</button><a class="btn" href="invitation-card.png" target="_blank" rel="noopener">Invitation card</a></div></div>`}
 function vHome(){
   const n=dayNum(),st=stat(),m=workMonth(),road=ROAD[m],hasStart=!!VIEWS.start;
   const fresh=Object.keys(S.log).length===0&&st.Ll===0&&!S.quiz.length;
@@ -287,7 +288,7 @@ function vHome(){
   const stale=S.dirty>0&&(age===null||age>=6);
   const hero=!onboarded&&hasStart
    ?`<div class="card ind"><h3>New here? Start with five minutes of setup</h3><p class="small">Save the link, pick a voice, choose your track and take a short first check. No account and no cost.</p><div class="row"><a class="btn pri" href="#start">Get started</a><button class="btn" data-a="skip-setup">Skip to today</button></div></div>`
-   :`<div class="card ind"><h3>${n<1?'Starts '+niceDate(S.start):'Day '+n+' · Month '+(m+1)+': '+esc(road.m)}</h3><p class="small">${st.due?st.due+' card'+(st.due===1?'':'s')+' due for review.':'No cards due right now.'} ${streak()?streak()+'-day streak. ':''}Letters ${st.Ll}/${st.L} · words ${st.Vl}. About ${DAY_MIN} minutes covers a full day.</p><div class="row"><a class="btn pri" href="#today">Open today</a><a class="btn" href="#review">Review cards</a>${hasStart?'<a class="btn" href="#start">Setup guide</a>':''}</div></div>`;
+   :`<div class="card ind"><h3>${n<1?'Starts '+niceDate(S.start):'Plan day '+n+' · Month '+(m+1)+': '+esc(road.m)}</h3><p class="small">${st.due?st.due+' card'+(st.due===1?'':'s')+' due for review.':'No cards due right now.'} ${streak()?streak()+'-day streak. ':''}Letters ${st.Ll}/${st.L} · words ${st.Vl}. A suggested full day is about ${DAY_MIN} minutes, and less still counts.</p><div class="row"><a class="btn pri" href="#today">Open today</a><a class="btn" href="#review">Review cards</a>${hasStart?'<a class="btn" href="#start">Setup guide</a>':''}</div></div>`;
   const remind=stale?`<div class="card rub" style="margin-top:12px"><h3>Back up your progress</h3><p class="small">Your progress is saved only in this browser. Browsers can clear saved site data, and Safari may do so after about a week without a visit. Copying a backup takes about ten seconds.</p><div class="row"><a class="btn pri" href="#backup">Back up now</a></div></div>`:'';
   const gc=(h,t,d)=>`<a class="card gcard" href="${h}"><h3>${t}</h3><p class="small muted">${d}</p></a>`;
   return `<p class="eyebrow">Welcome</p><h1>Ilm Portal</h1>
@@ -300,11 +301,12 @@ function vHome(){
    ${gc('#plan','Plan','Roadmap, monthly gates, journal and local places.')}
    ${gc('#settings','Settings','Voice and audio, backup, and about this portal.')}
   </div>
-  ${shareCard()}
-  <p class="muted small" style="margin-top:18px">A study aid, not a religious authority. Check Quran text and rulings with qualified people.</p>`;
+   <div class="card" style="margin-top:14px"><h3>Guiding principles</h3>${principlesList()}<p class="small" style="margin-bottom:0">${esc(CHARTER.tagline)} <a href="#about">Read the full purpose statement</a>.</p></div>
+   ${shareCard()}
+   <p class="muted small" style="margin-top:18px">A study aid, not a religious authority. Check Quran text and rulings with qualified people.</p>`;
 }
 function paceCard(m){const cal=monthIdx(),g=gate(m),done=allGates(),ln=[];
-  ln.push(`Working month by mastery: <b>${m+1} of 12</b>${done?' (all gates passed)':''}. Calendar month by date: <b>${cal+1}</b>.`);
+  ln.push(`Working month by mastery: <b>${m+1} of 12</b>${done?' (all gates passed)':''}. Calendar month by date: <b>${cal+1}</b>, a suggestion rather than a deadline.`);
   if(!done&&cal>m)ln.push(`The calendar is ahead of your gates. Stay on month ${m+1} until its gate is met: the plan follows what you can do, not the date.`);
   else if(cal<m)ln.push('You are ahead of the calendar.');
   ln.push(`Gate for month ${m+1}: ${g.c}/5 can-do (need 4) and ${g.req.filter(r=>r.ok).length}/${g.req.length} required assessments at ${Math.round(GATE_PASS*100)}% or more. <a href="#assess">Open the gate</a>.`);
@@ -315,7 +317,7 @@ function vToday(){
   const mx=Math.max(DAY_MIN,...days.map(x=>x[1])),W=560,H=110,bw=W/14;
   const chart=`<svg viewBox="0 0 ${W} ${H+22}" width="100%" role="img" aria-label="Minutes studied per day, last 14 days">${[0,.5,1].map(f=>`<line x1="0" x2="${W}" y1="${H-f*H}" y2="${H-f*H}" style="stroke:var(--line)" stroke-width="1"/>`).join('')}${days.map((d,i)=>`<rect x="${i*bw+5}" y="${H-d[1]/mx*H}" width="${bw-10}" height="${d[1]/mx*H}" rx="3" style="fill:${i===13?'var(--rub)':'var(--ind)'}"/>`).join('')}<text x="0" y="${H+16}" font-size="11" style="fill:var(--mute)">${niceDate(days[0][0])}</text><text x="${W}" y="${H+16}" font-size="11" text-anchor="end" style="fill:var(--mute)">today</text><text x="${W}" y="10" font-size="11" text-anchor="end" style="fill:var(--mute)">${mx} min</text></svg>`;
   const baseline=!S.quiz.some(q=>q.k==='lesson1');
-  return `<p class="eyebrow">${prior?'Starts '+niceDate(S.start):'Day '+n+' of 365 · '+niceDate(today())}</p>
+  return `<p class="eyebrow">${prior?'Starts '+niceDate(S.start):'Plan day '+n+' of 365 · '+niceDate(today())}</p>
   <h1>${esc(road.m)}</h1><p class="lede">${esc(ROAD[m].ph)} phase. ${esc(road.is)}</p>
   ${paceCard(m)}
   ${S.settings.track==='heritage'?`<div class="card ind" style="margin-bottom:14px"><h3>Heritage learner notes</h3><ul class="small">${HERITAGE_NOTES.map(h=>`<li>${esc(h)}</li>`).join('')}</ul></div>`:''}
@@ -330,7 +332,7 @@ function vToday(){
   ${S.settings.voiceSet?'':`<div class="card ind" style="margin-bottom:14px"><h3>Choose a voice</h3><p class="small">Pick the device voice for the Listen buttons, and check that sound reaches your headphones.</p><div class="row"><a class="btn pri" href="#voice">Voice and audio</a><button class="btn sm" data-a="voice-skip">Keep the default</button></div></div>`}
   ${baseline?`<div class="card rub"><h3>Baseline not taken</h3><p>Take the ten-question foundations check cold, with no studying first, so the plan starts from what you actually know. Guessing is fine.</p><div class="row"><button class="btn pri" data-a="quiz-start" data-k="lesson1">Take the foundations check</button><button class="btn" data-a="quiz-start" data-k="letters">Letter check</button></div></div>`:''}
   <div class="grid w2" style="margin-top:14px">
-   <div class="card"><h3>Today's session · ${DAY_MIN} minutes</h3>
+   <div class="card"><h3>Today's session · suggested ${DAY_MIN} minutes</h3>
     <div class="stack small" id="routine">${ROUTINE.map(r=>`<div class="ck"><div><b>${esc(r.n)} · ${r.min} min</b><br><span class="muted">${esc(her&&r.h?r.h:r.d)}${r.k==='remember'?' '+st.due+' due.':''} <a href="#${r.go}">${esc(r.gl)}</a></span></div></div>`).join('')}</div>
     <p class="small muted" style="margin-top:8px">A human tutor or an AI assistant is optional. If you use one, it can lead the Learn block: give it your handoff packet (Backup and handoff). The portal works the same without one.</p>
     <div class="row" style="margin-top:10px"><button class="btn pri" data-a="go" data-h="review">Start with Remember</button></div>
@@ -565,10 +567,10 @@ function handoff(){
   const learner=her?'LEARNER TRACK: Heritage learner. Understands or speaks some Arabic (often a family dialect: ask which) but reads and writes little. NOT an absolute beginner. Do not teach spoken words they already use as if new. Start from the script and from reading and writing what they already say, and check listening and speaking with a few quick questions first.':'LEARNER TRACK: Beginner in Arabic. Assume no prior Arabic unless the learner tells you otherwise.';
   return `LEARNER PACKET (from Ilm Portal ${APP_VERSION}, ${today()}). You do not remember this learner. Use only this packet.
 ${learner}
-GOAL: Islamic studies and Arabic over 12 months, about ${DAY_MIN} minutes a day. The learner's religious background is not assumed, so ask. Do not steer toward or away from any belief or practice, including conversion or leaving a faith. Do not ask for the learner's real name or contact details.
+GOAL: Islamic studies and Arabic over 12 months, about ${DAY_MIN} minutes a day. The learner's religious background is not assumed, so ask. ${CHARTER.tutor} Do not ask for the learner's real name or contact details.
 DAILY ROUTINE (${DAY_MIN} min): ${ROUTINE.map(r=>r.n+' '+r.min).join(', ')}. The learner can study alone. You are optional help, most useful in the Learn block.
 TUTOR RULES: Attribute every claim ("Muslims believe", "the Quran says", "historians argue") and tag it Consensus, Traditional, Disputed, Belief or Cultural. Treat Sunni and Shia fairly. Say which Arabic you are teaching (MSA, Quranic, or a named dialect). Do not present any Arabic dialect as uniform. Dialect target: the learner's chosen dialect (ask which). Do not invent dialect features; ask the learner for phrases from native speakers and mark anything unverified. Prefer script over transliteration. Quiz old items before new ones.
-STATUS: Day ${n} of 365 by the calendar (calendar month ${cal+1}). Working month by mastery: ${m+1} (${ROAD[m].m}). Mastery decides what to teach, not the date. Gate for this month: ${g.c}/5 can-do met, ${g.req.filter(r=>r.ok).length}/${g.req.length} required assessments passed. Streak ${streak()}. Hours logged ${hours().toFixed(1)}.${lastL?' Last tutor lesson logged: #'+lastL.n+' ('+lastL.topics+').':''}
+STATUS: Plan day ${n} of 365 on the suggested calendar (calendar month ${cal+1}), which is a guide and not a deadline. Working month by mastery: ${m+1} (${ROAD[m].m}). Mastery decides what to teach, not the date. Gate for this month: ${g.c}/5 can-do met, ${g.req.filter(r=>r.ok).length}/${g.req.length} required assessments passed. Streak ${streak()}. Hours logged ${hours().toFixed(1)}.${lastL?' Last tutor lesson logged: #'+lastL.n+' ('+lastL.topics+').':''}
 LETTERS: learned ${st.Ll}/28. Marked recognized: ${rec||'none yet'}.
 WORDS: learned ${st.Vl}. Cards due today ${st.due}.
 WEAKEST CARDS: ${weak.length?weak.map(x=>`${x.k.ar} (${x.k.tr}) = ${x.k.en}, missed ${x.c.lapses}x`).join('; '):'none recorded yet'}.
@@ -634,12 +636,18 @@ function vTexts(){
 function vAbout(){
   return `<p class="eyebrow">Data</p><h1>About and license</h1>
   <p class="lede">A self-study portal for Islamic studies and Arabic. It runs in your browser and stores progress only in this browser. Version ${esc(APP_VERSION)}.</p>
-  <div class="grid w2"><div class="card"><h3>Credits</h3><p class="small">Built with help from Claude (Anthropic). Author: to be added by the owner.</p></div>
+  <div class="grid w2"><div class="card"><h3>Credits</h3><p class="small">Built by an independent learner with AI assistance (Claude, by Anthropic). No qualified teacher, scholar or native speaker has reviewed it yet.</p></div>
   <div class="card"><h3>License</h3><p class="small">Not yet chosen. All rights are reserved until the owner adds a license.</p></div></div>
-  ${shareCard()}
-  <h2>What stays on your device, and what can leave it</h2><div class="stack">
+   <h2>Purpose and principles</h2><div class="stack">
+   <div class="card"><h3>Purpose</h3><p class="small">${esc(CHARTER.purpose)}</p></div>
+   <div class="card"><h3>How the portal approaches knowledge</h3><p class="small">${esc(CHARTER.knowledge)}</p></div>
+   <div class="card"><h3>Your freedom to explore</h3><p class="small">${esc(CHARTER.freedom)}</p></div>
+   <div class="card"><h3>Your privacy</h3><p class="small">${esc(CHARTER.privacy)}</p></div>
+   <div class="card"><h3>Guiding principles</h3>${principlesList()}<p class="small" style="margin-bottom:0">${esc(CHARTER.tagline)}</p></div></div>
+   ${shareCard()}
+   <h2>What stays on your device, and what can leave it</h2><div class="stack">
   <div class="card"><p class="small"><b>Stays on your device:</b> your progress, cards, logs, journal, notes and settings. There are no accounts and no analytics, and the site loads its fonts and code from its own address, not from other companies.</p></div>
-  <div class="card"><p class="small"><b>Can leave your device only when you do it or your system does it:</b> text you paste into an AI assistant or send to someone (the share sheet and any AI service handle it under their own policies); Arabic text spoken by an “online” device voice (see Voice and audio); and pages you open on other sites, such as Quran.com. The website host, GitHub Pages, keeps ordinary server logs that this portal cannot see or control.</p></div></div>
+  <div class="card"><p class="small"><b>Can leave your device only when you do it or your system does it:</b> text you paste into an AI assistant or send to someone (the share sheet and any AI service handle it under their own policies); Arabic text spoken by an “online” device voice (see Voice and audio); and pages you open on other sites, such as Quran.com. GitHub Pages stores visitor IP addresses for security purposes, and the copy shared through Claude sits on Claude\'s servers, which keep their own ordinary logs. This portal cannot see or control either.</p></div></div>
   <h2>Please read</h2><div class="stack">
   <div class="card"><p class="small">This is not a scholarly authority. Everything here was drafted by an AI and has not been reviewed by a qualified teacher, scholar or native speaker. It is not independently validated. Check anything that matters with qualified people.</p></div>
   <div class="card"><p class="small">Quran text, word meanings and transliterations were not checked against a printed mushaf by a qualified reader. Verify them.</p></div>
@@ -647,7 +655,9 @@ function vAbout(){
   <div class="card"><p class="small">Local information (institutions, phone numbers, hours) came from public listings and may be outdated. Confirm before you go.</p></div>
   <div class="card"><p class="small">Progress lives in this browser only. Export a backup from Backup and handoff, and import it to move devices.</p></div></div>
   <h2>Content review status</h2><p class="small muted">Where each kind of content came from, and whether anyone qualified has reviewed it. “AI-checked” means an AI compared it with online reference descriptions. That is not expert review.</p>
-  <div class="card scroll"><table><tr><th>Content</th><th>Basis</th><th>Review status</th><th>Open items</th></tr>${CONTENT_STATUS.map(c=>`<tr><td><b>${esc(c.a)}</b></td><td class="small">${esc(c.basis)}</td><td class="small">${esc(c.review)}</td><td class="small muted">${esc(c.open)}</td></tr>`).join('')}</table></div>`;
+  <div class="card scroll"><table><tr><th>Content</th><th>Basis</th><th>Review status</th><th>Open items</th></tr>${CONTENT_STATUS.map(c=>`<tr><td><b>${esc(c.a)}</b></td><td class="small">${esc(c.basis)}</td><td class="small">${esc(c.review)}</td><td class="small muted">${esc(c.open)}</td></tr>`).join('')}</table></div>
+   <h2>Corrections and changes</h2><p class="small">Found a mistake? <a href="${CORRECTIONS_URL}" target="_blank" rel="noopener">Report it on GitHub</a> (a free GitHub account is needed) and include a source if you can. Reports are checked, and confirmed corrections are made and logged here, not quietly changed.</p>
+   <div class="card scroll"><table><tr><th>Date</th><th>Version</th><th>What changed</th></tr>${CORRECTIONS.map(c=>`<tr><td class="small" style="white-space:nowrap">${esc(c.d)}</td><td class="small" style="white-space:nowrap">${esc(c.v)}</td><td class="small">${esc(c.t)}</td></tr>`).join('')}</table></div>`;
 }
 function vVoice(){
   const _ua=navigator.userAgent,IOS=/iPhone|iPad|iPod/.test(_ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),AND=/Android/.test(_ua);
@@ -691,7 +701,7 @@ function vStart(){
   <div class="card"><h3>2. Use the same browser each time</h3><p class="small">Your progress is saved in this browser on this device only. There is no account. Clearing browser data, using private mode, or switching browsers or devices starts you fresh.</p></div>
   <div class="card"><h3>3. Set up your voice</h3><p class="small">Open <a href="#voice">Voice and audio</a>, preview the Arabic voices and pick one. Press a Listen button again to stop it. If sound plays from the wrong speaker, that page has steps for headphones.</p></div>
   <div class="card"><h3>4. Pick your track</h3><p class="small">In <a href="#backup">Backup and handoff</a>, settings, choose Beginner or Heritage learner (you speak or understand Arabic but read and write little).</p></div>
-  <div class="card"><h3>5. First session</h3><ol class="small"><li>Take the foundations check on the Today page, cold, with no studying first. Guessing is fine.</li><li>Open <a href="#alphabet">Alphabet lab</a>. Learn 3 letters and write each one.</li><li>Open <a href="#review">Review cards</a> and do what is due.</li><li>Log your day on Today. A full day is ${DAY_MIN} minutes in five blocks (${ROUTINE.map(r=>r.n+' '+r.min).join(', ')}). On your first day, the first two blocks are enough.</li></ol></div>
+  <div class="card"><h3>5. First session</h3><ol class="small"><li>Take the foundations check on the Today page, cold, with no studying first. Guessing is fine.</li><li>Open <a href="#alphabet">Alphabet lab</a>. Learn 3 letters and write each one.</li><li>Open <a href="#review">Review cards</a> and do what is due.</li><li>Log your day on Today. A suggested full day is ${DAY_MIN} minutes in five blocks (${ROUTINE.map(r=>r.n+' '+r.min).join(', ')}). On your first day, the first two blocks are enough.</li></ol></div>
   <div class="card"><h3>6. Every week</h3><p class="small">Open Backup and handoff, press Copy, and paste the text into Notes or a message to yourself. That text is your real backup. Paste it into Import to restore it on another device.</p></div>
   <div class="card"><h3>7. Optional tutor</h3><p class="small">A human tutor, a native-speaking relative or any AI assistant can teach alongside this portal. Copy the handoff packet from Backup and handoff and paste it at the start of a session so the tutor knows where you are. To get an AI tutor, go to chatgpt.com, claude.ai or gemini.google.com (or install the app from your app store), create a free account, and start a chat. Free plans may have daily limits and age rules, so check the terms, especially for under-18s. You do not need any of them to use this portal. For pronunciation, a real speaker beats any device voice.</p></div>
 

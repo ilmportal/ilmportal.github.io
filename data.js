@@ -1,6 +1,6 @@
 /* Content for Ilm Portal. Everything here was written by Claude in Dec 2026 from its own knowledge,
    except local-institution details, which came from public web listings and are flagged "verify". */
-const APP_VERSION='2026.12.12-b';
+const APP_VERSION='2026.12.12-c';
 const SCHEMA=2;
 /* Permanent card ids. Letters use "l-name", words use "vNNN". An id is never reused or renumbered.
    To add a word, append it with the next free number. To remove one, delete the entry and list its id in RETIRED_IDS.
@@ -484,6 +484,25 @@ const CANDO=[
 /* ---------- Content review status ---------- */
 /* Shown on the About page. "AI-checked" means an AI compared the item with online reference descriptions; it is NOT expert review.
    Change a status to a reviewer's name and date only when a qualified person has actually reviewed that area. */
+/* The purpose statement and guiding principles. This is the single source: the About page, the Home page, the AI-tutor handoff
+   packet (CHARTER.tutor) and the README all use or quote it, and tests/regression.js checks that they still agree.
+   Do not claim here anything the portal does not do. In particular, do not say the content is reviewed or balanced until qualified people have reviewed it. */
+const CORRECTIONS_URL='https://github.com/ilmportal/ilmportal.github.io/issues';
+const CHARTER={
+ purpose:'Ilm Portal is a free, self-paced resource for learning Arabic and exploring Islam: its history, beliefs, practices and culture. It is for complete beginners, for people who grew up hearing Arabic at home, and for anyone who is curious, including people still working out what they believe. You don\'t need to hold any particular belief to learn here, whether or not you are considering conversion.',
+ knowledge:'The portal distinguishes between history, belief and culture, although they overlap. Timeline events, comparison tables and Quran notes are labelled by the kind of claim and how well it is supported (Consensus, Traditional, Disputed, Belief, Cultural). Sunni and Shia views are both described, and where scholars disagree, it says so. It was written with help from AI and has not yet been reviewed by qualified scholars, teachers or language specialists; the Content review status table below shows what has and has not been checked. If you find an error, report it with a source. Reports are checked and, if confirmed, corrected and logged.',
+ freedom:'The portal is not a religious authority and does not try to persuade anyone. What you believe, and whether you believe, is your decision. For religious rulings and the interpretation of scripture, consult qualified scholars. For Arabic language and pronunciation, consult qualified Arabic teachers and fluent speakers.',
+ privacy:'No accounts and no analytics. Progress is saved in this browser on this device and can be lost if you clear your browser data, so export a backup regularly. Speech features and any AI tutor you paste into are separate services with their own policies, so avoid sharing sensitive personal information with them. GitHub Pages stores visitor IP addresses for security purposes, and the copy shared through Claude sits on Claude\'s servers, which keep their own ordinary logs.',
+ principles:['Curiosity without judgment','Knowledge without coercion','Disagreement without disrespect','Progress without pressure'],
+ tagline:'Learn. Understand. Grow.',
+ tutor:'Do not steer the learner toward or away from any belief or practice, including conversion or leaving a faith, and do not try to persuade. What the learner believes, and whether they believe, is their decision. For religious rulings and the interpretation of scripture, point them to qualified scholars; for Arabic language and pronunciation, to qualified Arabic teachers and fluent speakers. The portal content is AI-drafted and not yet expert-reviewed: never describe it as verified.'
+};
+/* Dated log of changes to content and wording. Newest first. Shown on the About page. */
+const CORRECTIONS=[
+ {d:'12 Dec 2026',v:'2026.12.12-c',t:'Added the purpose statement and guiding principles (About and Home). Study-plan labels now say "Plan day" and "suggested" so they read as a guide, not a deadline.'},
+ {d:'12 Dec 2026',v:'2026.12.12-b',t:'Alphabet lab: choosing a letter now brings its lesson into view on laptop screens as well as phones.'},
+ {d:'12 Dec 2026',v:'2026.12.12-a',t:'Timeline: added the c. 552 Murayghān inscription event and the 1924 abolition of the caliphate, each with a reference, and reworded the Ottoman 1922 and 1924 entries. Quran: the Arabic of the six surahs was compared by machine with Quran.com and matched; the page now says that the glosses and transliteration are AI-written. Several transliterations were corrected for assimilation (for example an-naffāthāti, bil-ḥaqqi). These need a human check.'}
+];
 const CONTENT_STATUS=[
  {a:'Arabic letters, names, shapes and joining',basis:'AI-drafted from standard descriptions of the Arabic script.',review:'Not reviewed by a qualified Arabic teacher.',open:'Letter-name transliteration choices; the heavy-letter and dialect notes under each letter.'},
  {a:'Sound descriptions (ج ص ق ع ح خ غ)',basis:'AI-drafted. Regional examples were compared with online reference descriptions of dialects.',review:'AI-checked only. Not reviewed by a phonetician or native speaker.',open:'Every dialect example. Ask a speaker of the dialect you want.'},
@@ -494,7 +513,8 @@ const CONTENT_STATUS=[
  {a:'Comparative religion table (Islam, Judaism, Christianity)',basis:'AI-drafted. Christianity columns are limited to the mainstream (Nicene) churches and say so.',review:'Not reviewed by a scholar of any of the three traditions.',open:'Whether each claim is stated fairly in the voice of the tradition it describes.'},
  {a:'Timeline of events',basis:'AI-drafted; two events carry a reference. The 552 Murayghān inscription date and the 1922 and 1924 Ottoman dates were compared with online reference sources.',review:'AI-checked only for those items; the rest is unchecked. Not reviewed by a historian.',open:'Dates, wording and a reference for every event.'},
  {a:'12-month plan, can-do statements and gates',basis:'AI-drafted from a plan supplied by the owner and revised.',review:'Not reviewed by a language teacher. The hour estimates are rough.',open:'Whether the order and pace suit a real beginner and a real heritage learner.'},
- {a:'Dearborn local information',basis:'From public listings at the time of writing.',review:'Not verified in person.',open:'Hours, addresses, phone numbers and who welcomes visitors. Confirm before you go.'}
+ {a:'Dearborn local information',basis:'From public listings at the time of writing.',review:'Not verified in person.',open:'Hours, addresses, phone numbers and who welcomes visitors. Confirm before you go.'},
+  {a:'Purpose statement and principles',basis:'Drafted with an AI at the project owner\'s direction.',review:'Not reviewed by a scholar, teacher or native speaker.',open:'The Arabic tagline is left out until a native speaker checks it. Wording about belief and practice should be read by people from more than one tradition.'}
 ];
 const SOURCES=[
  ['Primary and in-translation',[

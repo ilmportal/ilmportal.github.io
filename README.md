@@ -4,6 +4,23 @@ A free, no-account study tool for Arabic and Islamic studies. It is plain HTML, 
 
 Version: see `APP_VERSION` in `data.js`.
 
+## Purpose and principles
+The wording below is quoted from `CHARTER` in `data.js`, which is the single source. The About page, the Home page and the AI-tutor handoff packet read from it, and `tests/regression.js` (X16) checks that they and this README still agree. Change `CHARTER` first, then update this section.
+
+> Ilm Portal is a free, self-paced resource for learning Arabic and exploring Islam: its history, beliefs, practices and culture. It is for complete beginners, for people who grew up hearing Arabic at home, and for anyone who is curious, including people still working out what they believe. You don't need to hold any particular belief to learn here, whether or not you are considering conversion.
+>
+> The portal is not a religious authority and does not try to persuade anyone. What you believe, and whether you believe, is your decision. For religious rulings and the interpretation of scripture, consult qualified scholars. For Arabic language and pronunciation, consult qualified Arabic teachers and fluent speakers.
+
+Guiding principles: Curiosity without judgment · Knowledge without coercion · Disagreement without disrespect · Progress without pressure. Learn. Understand. Grow.
+
+Rules for contributors:
+- AI-assisted is a development method. Accuracy is the standard. Accountability is the obligation: say plainly where AI was used, and say what has and has not been reviewed.
+- Do not state that content is reviewed, verified or balanced until qualified people have reviewed it. Update `CONTENT_STATUS` when that changes.
+- Do not add analytics, accounts, sign-in fields or requests to other sites. The tests check this.
+- Log every correction or change to content or wording in `CORRECTIONS` (newest first) when you bump `APP_VERSION`. The newest entry must match the version.
+- Corrections are reported at https://github.com/ilmportal/ilmportal.github.io/issues and are checked before they are made.
+- The Arabic tagline from the brand card is not shown until a fluent reader has checked it.
+
 ## The daily routine (one source of truth)
 `ROUTINE` in `data.js` defines the 35-minute day: Remember 5, Learn 8, Read and listen 8, Apply 9, Reflect 5. Every minute figure in the app is read from it. A tutor, human or AI, is optional and can lead the Learn block.
 
