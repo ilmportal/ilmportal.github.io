@@ -76,7 +76,7 @@ const hours=()=>Object.values(S.log).reduce((a,l)=>a+(l.chat||0)+(l.portal||0),0
 const UI={tx:{open:{}},rev:{active:false,q:[],cur:null,shown:false,dir:'ar',showTr:false,done:0},quiz:null,letter:0,guide:true,quran:{s:'112',vow:true,tr:true,gl:false,open:{}},cmp:0,tl:{era:0,cat:'All',sel:null},month:null,timer:{left:35*60,run:false,id:null}};
 const ERAS=[[560,800,'570–800'],[800,1300,'800–1300'],[1300,2030,'1300–today'],[560,2030,'All']];
 const tag=g=>`<span class="tag ${g}" title="${esc(TAGS[g][1])}">${TAGS[g][0]}</span>`;
-const legend=()=>`<div class="legend">${Object.keys(TAGS).map(k=>'<span>'+tag(k)+' '+esc(TAGS[k][1].split('.')[0])+'</span>').join('')}</div>`;
+const legend=()=>`<details class="legend-d"><summary>${Object.keys(TAGS).map(k=>tag(k)).join(' ')}<span class="lgh">What the tags mean</span></summary><div class="legend">${Object.keys(TAGS).map(k=>'<span>'+tag(k)+' '+esc(TAGS[k][1].split('.')[0])+'</span>').join('')}</div></details>`;
 const meter=(l,v,max,txt)=>`<div class="meter"><span>${l}</span><div class="bar"><i style="width:${Math.min(100,max?v/max*100:0)}%"></i></div><span class="muted">${txt??v+'/'+max}</span></div>`;
 
 /* ---------- navigation ---------- */
@@ -97,11 +97,15 @@ function vGroup(g){const items=(NAV.find(x=>x[0]===g)||[,[]])[1];
   return `<p class="eyebrow">Section</p><h1>${g}</h1><p class="lede">${GL[g]}</p><div class="grid w2">${items.map(([id,l])=>`<a class="card gcard" href="#${id}"><h3>${l}${id==='review'&&stat().due?` <span class="pill">${stat().due} due</span>`:''}</h3><p class="small muted">${DESC[id]||''}</p></a>`).join('')}</div>`}
 const navLink=(id,l)=>`<a href="#${id}" data-cur="${id}">${l}${id==='review'&&stat().due?`<span class="dot">${stat().due}</span>`:''}</a>`;
 const seenStart=()=>{try{return localStorage.getItem('ilm-seen-start')==='1'}catch(e){return true}};
+const sideOn=()=>{try{return localStorage.getItem('ilm-side')==='1'}catch(e){return false}};
+function applySide(){const c=sideOn(),a=document.querySelector('.app'),b=$('#sidetoggle');if(a)a.classList.toggle('collapsed',c);if(b){b.textContent=c?'»':'«';b.setAttribute('aria-expanded',String(!c));b.setAttribute('aria-label',c?'Expand menu':'Collapse menu');b.title=c?'Expand menu':'Collapse menu'}}
 function renderNav(cur){
   const cg=groupOf(cur);
   $('#nav').innerHTML=NAV.map(([g,items])=>{const open=UI.navOpen[g]!==undefined?UI.navOpen[g]:g===cg;
     return `<div class="ngr"><a class="ng${GID[g]===cur?' on':''}" href="#${GID[g]}">${g}</a><button class="chev" data-a="ng-toggle" data-g="${g}" aria-label="${open?'Collapse':'Expand'} ${g}" aria-expanded="${open}">${open?'▾':'▸'}</button></div><div class="gl" ${open?'':'hidden'}>${items.map(([id,l])=>navLink(id,l).replace('<a ',`<a class="${id===cur?'on':''}" `)).join('')}</div>`}).join('');
   const tb=$('#tabbar');if(tb)tb.innerHTML=NAV.map(([g])=>`<a href="#${GID[g]}" class="${g===cg?'on':''}" ${g===cg?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${NAV_ICON[g]}"/></svg><span>${g}</span>${g==='Practice'&&stat().due?'<i class="dot"></i>':''}</a>`).join('');
+  const rl=$('#rail');if(rl)rl.innerHTML=NAV.map(([g])=>`<a href="#${GID[g]}" class="${g===cg?'on':''}" title="${g}" aria-label="${g}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${NAV_ICON[g]}"/></svg></a>`).join('');
+  applySide();
   const sh=$('#sheet');if(sh){const g=NAV.find(x=>x[0]===UI.sheet);sh.hidden=!g;sh.innerHTML=g?`<div class="sh-h">${g[0]}</div>`+g[1].map(([id,l])=>navLink(id,l).replace('<a ',`<a class="${id===cur?'on':''}" `)).join(''):''}
 }
 
@@ -662,6 +666,7 @@ const A={
   'tm-set':b=>{UI.timer.left=+b.dataset.m*60;UI.timer.run=false;clearInterval(UI.timer.id);render(true)},
   'tm-toggle':()=>{const T=UI.timer;if(T.run){T.run=false;clearInterval(T.id)}else{T.run=true;T.id=setInterval(()=>{T.left--;const e=$('#tmv');if(e)e.textContent=tmFmt();if(T.left<=0){T.run=false;clearInterval(T.id);T.left=0;toast('Time is up. Log your session.');render(true)}},1000)}const b=$('#tmb');if(b)b.textContent=T.run?'Pause':'Start'},
   'log-save':()=>{const L=dayLog();L.chat=+$('#lg-chat').value||0;L.portal=+$('#lg-portal').value||0;L.lesson=+$('#lg-les').value||0;L.conf={islam:+$('#lg-islam').value,script:+$('#lg-script').value,speak:+$('#lg-speak').value};L.note=$('#lg-note').value.slice(0,400);save();toast('Saved to this browser. Export weekly.');render(true)},
+  'side-toggle':()=>{try{localStorage.setItem('ilm-side',sideOn()?'0':'1')}catch(e){}applySide()},
   speak:b=>speak(b.dataset.t),
   'speak-row':b=>speak(b.dataset.t),
   'voice-use':b=>{S.settings.voice=b.dataset.u;S.settings.voiceSet=true;save();toast('Voice saved.');render(true);speak('مَرْحَبًا',b.dataset.u)},
