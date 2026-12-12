@@ -89,14 +89,19 @@ const NAV_LABEL=Object.fromEntries(NAV_OLD.flatMap(g=>g[1]));NAV_LABEL.home='Hom
 const NAV=[['Home',['home','start','today']],['Practice',['review','alphabet','trace','texts','quran','quiz']],['Library',['compare','timeline','sunnishia','sources']],['Plan',['roadmap','assess','journal','dearborn']],['Settings',['voice','backup','about']]].map(([g,ids])=>[g,ids.filter(id=>NAV_LABEL[id]).map(id=>[id,NAV_LABEL[id]])]);
 const NAV_ICON={Home:'M3 11l9-8 9 8M5 10v10h14V10',Practice:'M4 20l4-1 11-11-3-3L5 16zM14 6l3 3',Library:'M4 5h6v14H4zM12 5h8v14h-8z',Plan:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',Settings:'M4 7h16M4 12h16M4 17h16M9 5v4M15 10v4M8 15v4'};
 UI.navOpen={};UI.sheet=null;
-const groupOf=id=>(NAV.find(g=>g[1].some(x=>x[0]===id))||[])[0];
+const GID={Home:'home',Practice:'practice',Library:'library',Plan:'plan',Settings:'settings'};
+const GL={Home:'Where to begin.',Practice:'Daily practice: reading, writing, listening and testing yourself.',Library:'Background reading and reference, with the sources behind it.',Plan:'Your roadmap, progress checks, journal and local places.',Settings:'Voice, backups and information about this portal.'};
+const DESC={start:'Five-minute setup, step by step.',today:'Your dashboard: streak, cards due and the day\'s session.',home:'Welcome and where things are.',review:'Spaced-repetition cards that are due now.',alphabet:'Learn the letters, forms and sounds.',trace:'Trace letters and words on screen and check your attempt.',texts:'Words and phrases from your own texts, turned into cards.',quran:'Short surahs word by word, with follow-along audio.',quiz:'Test yourself and see what stuck.',compare:'Judaism, Christianity and Islam side by side.',timeline:'Key events across the history.',sunnishia:'The two main branches, described fairly.',sources:'Books, articles and links behind the content.',roadmap:'The twelve months at a glance.',assess:'Monthly can-do checks.',journal:'Notes on what you studied and how it felt.',dearborn:'Local places and community resources.',audit:'Independent review of the original study plan.',voice:'Pick a voice and check sound reaches your headphones.',backup:'Export, import and the handoff packet for a tutor.',about:'Credits, sources and license.'};
+const groupOf=id=>Object.keys(GID).find(g=>GID[g]===id)||(NAV.find(g=>g[1].some(x=>x[0]===id))||[])[0];
+function vGroup(g){const items=(NAV.find(x=>x[0]===g)||[,[]])[1];
+  return `<p class="eyebrow">Section</p><h1>${g}</h1><p class="lede">${GL[g]}</p><div class="grid w2">${items.map(([id,l])=>`<a class="card gcard" href="#${id}"><h3>${l}${id==='review'&&stat().due?` <span class="pill">${stat().due} due</span>`:''}</h3><p class="small muted">${DESC[id]||''}</p></a>`).join('')}</div>`}
 const navLink=(id,l)=>`<a href="#${id}" data-cur="${id}">${l}${id==='review'&&stat().due?`<span class="dot">${stat().due}</span>`:''}</a>`;
 const seenStart=()=>{try{return localStorage.getItem('ilm-seen-start')==='1'}catch(e){return true}};
 function renderNav(cur){
   const cg=groupOf(cur);
   $('#nav').innerHTML=NAV.map(([g,items])=>{const open=UI.navOpen[g]!==undefined?UI.navOpen[g]:g===cg;
-    return `<button class="ng" data-a="ng-toggle" data-g="${g}" aria-expanded="${open}">${g}<span class="chev" aria-hidden="true">${open?'▾':'▸'}</span></button><div class="gl" ${open?'':'hidden'}>${items.map(([id,l])=>navLink(id,l).replace('<a ',`<a class="${id===cur?'on':''}" `)).join('')}</div>`}).join('');
-  const tb=$('#tabbar');if(tb)tb.innerHTML=NAV.map(([g])=>`<button data-a="tab" data-g="${g}" class="${g===cg?'on':''}${UI.sheet===g?' open':''}" aria-expanded="${UI.sheet===g}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${NAV_ICON[g]}"/></svg><span>${g}</span>${g==='Practice'&&stat().due?'<i class="dot"></i>':''}</button>`).join('');
+    return `<div class="ngr"><a class="ng${GID[g]===cur?' on':''}" href="#${GID[g]}">${g}</a><button class="chev" data-a="ng-toggle" data-g="${g}" aria-label="${open?'Collapse':'Expand'} ${g}" aria-expanded="${open}">${open?'▾':'▸'}</button></div><div class="gl" ${open?'':'hidden'}>${items.map(([id,l])=>navLink(id,l).replace('<a ',`<a class="${id===cur?'on':''}" `)).join('')}</div>`}).join('');
+  const tb=$('#tabbar');if(tb)tb.innerHTML=NAV.map(([g])=>`<a href="#${GID[g]}" class="${g===cg?'on':''}" ${g===cg?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${NAV_ICON[g]}"/></svg><span>${g}</span>${g==='Practice'&&stat().due?'<i class="dot"></i>':''}</a>`).join('');
   const sh=$('#sheet');if(sh){const g=NAV.find(x=>x[0]===UI.sheet);sh.hidden=!g;sh.innerHTML=g?`<div class="sh-h">${g[0]}</div>`+g[1].map(([id,l])=>navLink(id,l).replace('<a ',`<a class="${id===cur?'on':''}" `)).join(''):''}
 }
 
@@ -113,10 +118,10 @@ function vHome(){
   ${hero}
   <h2>Where things are</h2>
   <div class="grid w2">
-   ${gc('#review','Practice','Review cards, the alphabet, tracing, Quran companion and quizzes.')}
-   ${gc('#compare','Library','Comparison, timeline, Sunni and Shia, and sources.')}
-   ${gc('#roadmap','Plan','Roadmap, monthly gates, journal and local places.')}
-   ${gc('#voice','Settings','Voice and audio, backup, and about this portal.')}
+   ${gc('#practice','Practice','Review cards, the alphabet, tracing, Quran companion and quizzes.')}
+   ${gc('#library','Library','Comparison, timeline, Sunni and Shia, and sources.')}
+   ${gc('#plan','Plan','Roadmap, monthly gates, journal and local places.')}
+   ${gc('#settings','Settings','Voice and audio, backup, and about this portal.')}
   </div>
   <p class="muted small" style="margin-top:18px">A study aid, not a religious authority. Check Quran text and rulings with qualified people.</p>`;
 }
@@ -593,7 +598,7 @@ const TRA={
     S.trace=S.trace||{};const k=trModel(),o=S.trace[k]||(S.trace[k]={n:0,best:0});o.n++;o.best=Math.max(o.best,Math.max(0,Math.min(s.cov,100-s.out)));save()}
 };
 
-const VIEWS={home:vHome,trace:vTrace,start:vStart,voice:vVoice,about:vAbout,texts:vTexts,today:vToday,audit:vAudit,roadmap:vRoad,alphabet:vAlpha,review:vReview,quiz:vQuiz,quran:vQuran,compare:vCompare,timeline:vTimeline,sunnishia:vSS,dearborn:vDearborn,journal:vJournal,assess:vAssess,sources:vSources,backup:vBackup};
+const VIEWS={home:vHome,practice:()=>vGroup('Practice'),library:()=>vGroup('Library'),plan:()=>vGroup('Plan'),settings:()=>vGroup('Settings'),trace:vTrace,start:vStart,voice:vVoice,about:vAbout,texts:vTexts,today:vToday,audit:vAudit,roadmap:vRoad,alphabet:vAlpha,review:vReview,quiz:vQuiz,quran:vQuran,compare:vCompare,timeline:vTimeline,sunnishia:vSS,dearborn:vDearborn,journal:vJournal,assess:vAssess,sources:vSources,backup:vBackup};
 let curView='home';
 function render(keepScroll){
   const id=(location.hash||'#home').slice(1);curView=VIEWS[id]?id:'home';
