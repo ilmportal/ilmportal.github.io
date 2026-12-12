@@ -85,8 +85,8 @@ const NAV_OLD=[['Overview',[['start','Start here'],['today','Today'],['audit','C
  ['Library',[['compare','Abrahamic comparison'],['timeline','Timeline'],['sunnishia','Sunni and Shia'],['sources','Sources']]],
  ['Life',[['dearborn','Dearborn tracker'],['journal','Journal'],['assess','Monthly gates']]],
  ['Data',[['voice','Voice and audio'],['backup','Backup and handoff'],['about','About and license']]]];
-const NAV_LABEL=Object.fromEntries(NAV_OLD.flatMap(g=>g[1]));
-const NAV=[['Home',['start','today']],['Practice',['review','alphabet','trace','texts','quran','quiz']],['Library',['compare','timeline','sunnishia','sources']],['Plan',['roadmap','assess','journal','dearborn']],['Settings',['voice','backup','about']]].map(([g,ids])=>[g,ids.filter(id=>NAV_LABEL[id]).map(id=>[id,NAV_LABEL[id]])]);
+const NAV_LABEL=Object.fromEntries(NAV_OLD.flatMap(g=>g[1]));NAV_LABEL.home='Home';if(NAV_LABEL.start)NAV_LABEL.start='Getting started';
+const NAV=[['Home',['home','start','today']],['Practice',['review','alphabet','trace','texts','quran','quiz']],['Library',['compare','timeline','sunnishia','sources']],['Plan',['roadmap','assess','journal','dearborn']],['Settings',['voice','backup','about']]].map(([g,ids])=>[g,ids.filter(id=>NAV_LABEL[id]).map(id=>[id,NAV_LABEL[id]])]);
 const NAV_ICON={Home:'M3 11l9-8 9 8M5 10v10h14V10',Practice:'M4 20l4-1 11-11-3-3L5 16zM14 6l3 3',Library:'M4 5h6v14H4zM12 5h8v14h-8z',Plan:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',Settings:'M4 7h16M4 12h16M4 17h16M9 5v4M15 10v4M8 15v4'};
 UI.navOpen={};UI.sheet=null;
 const groupOf=id=>(NAV.find(g=>g[1].some(x=>x[0]===id))||[])[0];
@@ -101,6 +101,25 @@ function renderNav(cur){
 }
 
 /* ---------- views ---------- */
+function vHome(){
+  const n=dayNum(),st=stat(),m=monthIdx(),road=ROAD[m],hasStart=!!VIEWS.start;
+  const fresh=Object.keys(S.log).length===0&&st.Ll===0&&!S.quiz.length;
+  const hero=fresh&&hasStart
+   ?`<div class="card ind"><h3>New here? Start with five minutes of setup</h3><p class="small">Save the link, pick a voice, choose your track and take a short first check. No account and no cost.</p><div class="row"><a class="btn pri" href="#start">Get started</a><a class="btn" href="#today">Skip to today</a></div></div>`
+   :`<div class="card ind"><h3>${n<1?'Starts '+niceDate(S.start):'Day '+n+' · '+esc(road.m)}</h3><p class="small">${st.due?st.due+' card'+(st.due===1?'':'s')+' due for review.':'No cards due right now.'} About 35 minutes covers a full day.</p><div class="row"><a class="btn pri" href="#today">Open today</a><a class="btn" href="#review">Review cards</a></div></div>`;
+  const gc=(h,t,d)=>`<a class="card gcard" href="${h}"><h3>${t}</h3><p class="small muted">${d}</p></a>`;
+  return `<p class="eyebrow">Welcome</p><h1>Ilm Portal</h1>
+  <p class="lede">A calm place to study Arabic and Islamic studies, a little each day. Everything stays in your browser.</p>
+  ${hero}
+  <h2>Where things are</h2>
+  <div class="grid w2">
+   ${gc('#review','Practice','Review cards, the alphabet, tracing, Quran companion and quizzes.')}
+   ${gc('#compare','Library','Comparison, timeline, Sunni and Shia, and sources.')}
+   ${gc('#roadmap','Plan','Roadmap, monthly gates, journal and local places.')}
+   ${gc('#voice','Settings','Voice and audio, backup, and about this portal.')}
+  </div>
+  <p class="muted small" style="margin-top:18px">A study aid, not a religious authority. Check Quran text and rulings with qualified people.</p>`;
+}
 function vToday(){
   const n=dayNum(),st=stat(),L=dayLog(),m=monthIdx(),road=ROAD[m],avg=quizAvg(),prior=n<1;
   const days=[];for(let i=13;i>=0;i--){const d=addDays(today(),-i),l=S.log[d];days.push([d,l?(l.chat||0)+(l.portal||0):0])}
@@ -489,10 +508,8 @@ const FLOWS=[
  ['Add an AI tutor (optional)','rub',[['globe','Pick one','chatgpt.com, claude.ai or gemini.google.com','any one is enough'],['acct','Create a free account','Email, Google or Apple sign-in','age limits apply; read the terms'],['chat','Start a new chat','On the website, or install the app','from the app store if you like'],['paste','Paste your handoff packet','From Backup and handoff','first message every time'],['study','Ask for today\'s lesson','Say what you want to practise','e.g. letters, a verse, greetings']]]
 ];
 function vStart(){
-  return `<p class="eyebrow">Quick start</p><h1>Start here</h1>
-  <p class="lede">Five minutes to get set up. No account, no download, no cost. Use the card, or read the steps underneath.</p>
-  <figure class="flow" style="max-width:none"><img src="quick-card.png" alt="Ilm Portal quick card: getting started, the daily 35-minute lesson, the weekly backup, how to add an optional AI tutor, and an English and Arabic summary. The same steps are written out below." style="width:100%;height:auto;border-radius:12px"><figcaption class="small muted">The quick card. <a href="quick-card.png" download="ilm-portal-quick-card.png">Download the image</a> to text or print it.</figcaption></figure>
-  <h2>The same steps in words</h2>
+  return `<p class="eyebrow">Five minutes</p><h1>Getting started</h1>
+  <p class="lede">No account, no download, no cost. Follow the steps below once, then use Today each day.</p>
   <div class="stack">
   <div class="card"><h3>1. Save the link</h3><p class="small">Bookmark this page, or add it to your phone's home screen so it opens like an app. On iPhone, open it in Safari, tap Share, then Add to Home Screen. On Android, open it in Chrome, tap the menu, then Add to Home screen or Install app. On a computer, press Ctrl+D (Cmd+D on Mac) to bookmark. Menu names vary by version.</p></div>
   <div class="card"><h3>2. Use the same browser each time</h3><p class="small">Your progress is saved in this browser on this device only. There is no account. Clearing browser data, using private mode, or switching browsers or devices starts you fresh.</p></div>
@@ -501,7 +518,9 @@ function vStart(){
   <div class="card"><h3>5. First session (about 15 minutes)</h3><ol class="small"><li>Take the Lesson check on the Today page, cold, with no studying first. Guessing is fine.</li><li>Open <a href="#alphabet">Alphabet lab</a>. Learn 3 letters and write each one.</li><li>Open <a href="#review">Review cards</a> and do what is due.</li><li>Log your day on Today.</li></ol></div>
   <div class="card"><h3>6. Every week</h3><p class="small">Open Backup and handoff, press Copy, and paste the text into Notes or a message to yourself. That text is your real backup. Paste it into Import to restore it on another device.</p></div>
   <div class="card"><h3>7. Optional tutor</h3><p class="small">A human tutor, a native-speaking relative or any AI assistant can teach alongside this portal. Copy the handoff packet from Backup and handoff and paste it at the start of a session so the tutor knows where you are. To get an AI tutor, go to chatgpt.com, claude.ai or gemini.google.com (or install the app from your app store), create a free account, and start a chat. Free plans may have daily limits and age rules, so check the terms, especially for under-18s. You do not need any of them to use this portal. For pronunciation, a real speaker beats any device voice.</p></div>
-  <div class="card"><h3>Good to know</h3><p class="small">Nothing you type leaves your browser. This is a study aid, not a religious authority. Check Quran text and rulings with qualified people. See <a href="#about">About and license</a>.</p></div></div>`;
+
+  <div class="card"><h3>Good to know</h3><p class="small">Nothing you type leaves your browser. This is a study aid, not a religious authority. Check Quran text and rulings with qualified people. See <a href="#about">About and license</a>.</p></div></div>
+  <details class="qc" style="margin-top:16px"><summary>Show the printable quick card</summary><figure class="flow" style="max-width:none"><img src="quick-card.png" alt="Ilm Portal quick card: getting started, the daily 35-minute lesson, the weekly backup, how to add an optional AI tutor, and an English and Arabic summary. The same steps are written out below." style="width:100%;height:auto;border-radius:12px"><figcaption class="small muted">The quick card. <a href="quick-card.png" download="ilm-portal-quick-card.png">Download the image</a> to text or print it.</figcaption></figure></details>`;
 }
 function qStop(){SP.n++;SP.key=null;try{speechSynthesis.cancel()}catch(e){};const c=$('#qcard');if(c){c.classList.remove('following');c.querySelectorAll('.word').forEach(w=>w.classList.remove('now','said'))};const b=$('#qplay');if(b){b.textContent='▶ Follow along';b.classList.remove('on')}}
 function qPlay(){
@@ -574,10 +593,10 @@ const TRA={
     S.trace=S.trace||{};const k=trModel(),o=S.trace[k]||(S.trace[k]={n:0,best:0});o.n++;o.best=Math.max(o.best,Math.max(0,Math.min(s.cov,100-s.out)));save()}
 };
 
-const VIEWS={trace:vTrace,start:vStart,voice:vVoice,about:vAbout,texts:vTexts,today:vToday,audit:vAudit,roadmap:vRoad,alphabet:vAlpha,review:vReview,quiz:vQuiz,quran:vQuran,compare:vCompare,timeline:vTimeline,sunnishia:vSS,dearborn:vDearborn,journal:vJournal,assess:vAssess,sources:vSources,backup:vBackup};
-let curView='today';
+const VIEWS={home:vHome,trace:vTrace,start:vStart,voice:vVoice,about:vAbout,texts:vTexts,today:vToday,audit:vAudit,roadmap:vRoad,alphabet:vAlpha,review:vReview,quiz:vQuiz,quran:vQuran,compare:vCompare,timeline:vTimeline,sunnishia:vSS,dearborn:vDearborn,journal:vJournal,assess:vAssess,sources:vSources,backup:vBackup};
+let curView='home';
 function render(keepScroll){
-  const id=(location.hash||(seenStart()?'#today':'#start')).slice(1);curView=VIEWS[id]?id:'today';
+  const id=(location.hash||'#home').slice(1);curView=VIEWS[id]?id:'home';
   document.documentElement.dataset.skin=S.settings.skin||'yemen';const y=window.scrollY;$('#main').innerHTML=VIEWS[curView]();renderNav(curView);badge();if(curView==='start'){try{localStorage.setItem('ilm-seen-start','1')}catch(e){}}
   if(curView==='alphabet')initPad();
   if(curView==='trace')initTrace();
