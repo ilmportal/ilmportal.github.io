@@ -220,8 +220,9 @@ function vAlpha(){
   const i=UI.letter,l=LETTERS[i],rec=Object.values(S.letters).filter(x=>x.rec).length;
   return `<p class="eyebrow">Alphabet lab</p><h1>28 letters, grouped by shape</h1>
   <p class="lede">Learn the skeleton first, then count and place the dots. Tap a letter, listen, trace it. A green mark means you marked it as recognized. ${rec}/28 recognized.</p>
-  ${FAMILIES.map((f,fi)=>`<h3 style="margin-top:12px;color:var(--mute)">${esc(f)}</h3><div class="lt">${LETTERS.map((x,j)=>x[5]===fi?`<button class="${j===i?'sel':''} ${S.letters[x[0]]&&S.letters[x[0]].rec?'rec':''}" data-a="let-sel" data-i="${j}" lang="ar" aria-label="${esc(x[1])}">${x[0]}</button>`:'').join('')}</div>`).join('')}
-  <div class="grid w2" style="margin-top:18px">
+  <div id="lt-grid"></div>${FAMILIES.map((f,fi)=>`<h3 style="margin-top:12px;color:var(--mute)">${esc(f)}</h3><div class="lt">${LETTERS.map((x,j)=>x[5]===fi?`<button class="${j===i?'sel':''} ${S.letters[x[0]]&&S.letters[x[0]].rec?'rec':''}" data-a="let-sel" data-i="${j}" lang="ar" aria-label="${esc(x[1])}">${x[0]}</button>`:'').join('')}</div>`).join('')}
+  <div id="lt-detail" class="row lt-nav" style="margin-top:18px;justify-content:space-between"><button class="btn sm" data-a="let-step" data-d="-1">‹ Previous</button><button class="btn sm" data-a="go-grid">↑ All letters</button><button class="btn sm" data-a="let-step" data-d="1">Next ›</button></div>
+  <div class="grid w2" style="margin-top:10px">
    <div class="card"><div class="row" style="justify-content:space-between"><div><div class="ar xl" lang="ar">${l[0]}</div></div><div style="flex:1;min-width:180px"><h2 style="margin:0">${l[1]}</h2><p class="small"><b>Sound:</b> ${esc(l[2])}</p><p class="small"><b>Dots:</b> ${esc(l[4])}. <b>Joins:</b> ${l[3]?'only to the previous letter':'both sides'}.</p>${LETTER_TIPS[l[0]]?`<p class="small muted">${esc(LETTER_TIPS[l[0]])}</p>`:''}</div></div>
     <div class="forms" style="margin-top:10px">${formsOf(l).map(f=>`<div><span class="ar" lang="ar">${f[1]}</span><small>${f[0]}</small></div>`).join('')}</div>
     <div class="row" style="margin-top:10px"><button class="btn" data-a="speak" data-t="${l[0]}">Listen (device voice)</button><button class="btn ${S.letters[l[0]]&&S.letters[l[0]].rec?'on':''}" data-a="let-rec">${S.letters[l[0]]&&S.letters[l[0]].rec?'Marked recognized':'Mark as recognized'}</button></div>
@@ -610,6 +611,7 @@ function render(keepScroll){
 }
 
 /* ---------- handwriting pad ---------- */
+function showLetter(){if(!window.matchMedia('(max-width:820px)').matches)return;const el=document.getElementById('lt-detail');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}
 function initPad(){
   const cv=$('#pad');if(!cv)return;const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;cv.width=r.width*dpr;cv.height=r.height*dpr;
   const g=cv.getContext('2d');g.scale(dpr,dpr);g.lineWidth=7;g.lineCap='round';g.lineJoin='round';g.strokeStyle=getComputedStyle(document.body).color;
@@ -646,7 +648,9 @@ const A={
   'voice-prev':b=>speak('مَرْحَبًا، كَيْفَ حَالُك؟',b.dataset.u||pickVoice()&&pickVoice().voiceURI||''),
   tone:()=>{try{const C=new(window.AudioContext||window.webkitAudioContext)(),o=C.createOscillator(),g=C.createGain();o.frequency.value=440;g.gain.value=.08;o.connect(g);g.connect(C.destination);o.start();o.stop(C.currentTime+.6)}catch(e){toast('Audio test is not available here.')}},
   'voice-skip':()=>{S.settings.voiceSet=true;save();render(true)},
-  'let-sel':b=>{UI.letter=+b.dataset.i;render(true)},
+  'let-sel':b=>{UI.letter=+b.dataset.i;render(true);showLetter()},
+  'let-step':b=>{UI.letter=(UI.letter+(+b.dataset.d)+LETTERS.length)%LETTERS.length;render(true);showLetter()},
+  'go-grid':()=>{const g=document.getElementById('lt-grid');if(g)g.scrollIntoView({behavior:'smooth',block:'start'})},
   'let-rec':()=>{const k=LETTERS[UI.letter][0];const o=S.letters[k]||(S.letters[k]={});o.rec=!o.rec;save();render(true)},
   'pad-clear':()=>{const c=$('#pad');c&&c.clearPad&&c.clearPad()},
   'pad-guide':()=>{UI.guide=!UI.guide;const g=$('.ghost');if(g)g.style.display=UI.guide?'':'none';const b=$('[data-a="pad-guide"]');if(b)b.textContent=UI.guide?'Hide guide':'Show guide'},

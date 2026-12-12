@@ -199,3 +199,5 @@ a.btn{text-decoration:none}
 .tabbar a svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.tabbar a.on{color:var(--rub)}
 .pill{font-size:11px;font-weight:600;background:var(--rub);color:var(--bg);border-radius:9px;padding:1px 8px;vertical-align:middle}
 .ngr .ng{font-size:11px;letter-spacing:.09em;text-transform:uppercase;padding:4px 8px;border-radius:6px;color:var(--mute)}.ngr .ng:hover{color:var(--ink)}.ngr .ng.on{color:var(--rub)}
+
+#lt-detail,#lt-grid{scroll-margin-top:12px}
