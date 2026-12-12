@@ -667,6 +667,31 @@ async function main() {
     noPageErrors(page, 'learned'); await page.context().close();
   });
 
+  await test('X13 Quran companion with vowel marks off shows clean standard spelling', async () => {
+    const page = await newPage({ state: null }); await go(page, 'quran');
+    const seen = []; const surahs = await page.$$eval('[data-a=q-sur]', els => els.map(e => e.dataset.k)); assert(surahs.length >= 6, 'surah buttons missing');
+    await page.click('[data-a=q-opt][data-k=vow]'); await page.waitForTimeout(80);
+    for (const s of surahs) { await page.click(`[data-a=q-sur][data-k="${s}"]`); await page.waitForTimeout(80); seen.push(...await page.$$eval('#qcard .word > span[lang=ar]', els => els.map(e => e.textContent))); }
+    assert(seen.length > 60, 'too few words read: ' + seen.length);
+    const bad = seen.filter(w => /[\u0640\u064B-\u065F\u0670\u06D6-\u06ED\u0671]/.test(w)); assert.deepStrictEqual(bad, [], 'marks, tatweel or hamzat al-wasl left in: ' + bad.join(' '));
+    for (const w of ['العالمين', 'الرحمن', 'الله', 'مالك', 'أحد', 'كفوا', 'له']) assert(seen.includes(w), 'expected the plain spelling ' + w + ' but saw: ' + [...new Set(seen)].join(' '));
+    assert(!seen.some(w => /^ا?لرحمن$/.test(w) && w.includes('ا') && w.indexOf('ا', 1) > 0 && w.length > 6), 'Rahman gained an extra alif');
+    noPageErrors(page, 'vowels off'); await page.context().close();
+  });
+
+  await test('X14 focus timer follows the clock (a locked phone does not slow it) and focus moves to the page on navigation', async () => {
+    const page = await newPage({ state: null }); await page.clock.install({ time: new Date('2026-12-12T10:00:00') });
+    await go(page, 'today'); assert.strictEqual(await page.evaluate(() => document.activeElement && document.activeElement.id), 'main', 'focus did not move to the page content after navigating');
+    assert.strictEqual((await page.textContent('#tmv')).trim(), '35:00');
+    await page.click('[data-a=tm-toggle]'); await page.clock.runFor(2000); assert.strictEqual((await page.textContent('#tmv')).trim(), '34:58');
+    // the screen locks: ten minutes pass on the clock but the page's timers do not run
+    await page.clock.setSystemTime(new Date('2026-12-12T10:10:02')); await page.clock.runFor(1000);
+    assert.strictEqual((await page.textContent('#tmv')).trim(), '24:57', 'the timer lost the time the page was asleep: ' + (await page.textContent('#tmv')));
+    await page.click('[data-a=tm-toggle]'); const paused = (await page.textContent('#tmv')).trim(); await page.clock.runFor(5000); assert.strictEqual((await page.textContent('#tmv')).trim(), paused, 'the timer kept running while paused');
+    await page.click('[data-a=tm-set][data-m="8"]'); assert.strictEqual((await page.textContent('#tmv')).trim(), '08:00');
+    noPageErrors(page, 'timer'); await page.context().close();
+  });
+
   await test('X11 every page renders with no script errors on a fresh and a rich state', async () => {
     for (const st of [null, rich()]) { const page = await newPage({ state: st }); for (const v of ALL_VIEWS) { await go(page, v); assert((await mainText(page)).length > 80, 'empty page ' + v); } noPageErrors(page, 'all pages'); await page.context().close(); }
   });
