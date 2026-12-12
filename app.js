@@ -86,7 +86,7 @@ const NAV_OLD=[['Overview',[['start','Start here'],['today','Today'],['audit','C
  ['Life',[['dearborn','Dearborn tracker'],['journal','Journal'],['assess','Monthly gates']]],
  ['Data',[['voice','Voice and audio'],['backup','Backup and handoff'],['about','About and license']]]];
 const NAV_LABEL=Object.fromEntries(NAV_OLD.flatMap(g=>g[1]));
-const NAV=[['Home',['start','today']],['Practice',['review','alphabet','trace','texts','quran','quiz']],['Library',['compare','timeline','sunnishia','sources']],['Plan',['roadmap','assess','journal','dearborn','audit']],['Settings',['voice','backup','about']]].map(([g,ids])=>[g,ids.filter(id=>NAV_LABEL[id]).map(id=>[id,NAV_LABEL[id]])]);
+const NAV=[['Home',['start','today']],['Practice',['review','alphabet','trace','texts','quran','quiz']],['Library',['compare','timeline','sunnishia','sources']],['Plan',['roadmap','assess','journal','dearborn']],['Settings',['voice','backup','about']]].map(([g,ids])=>[g,ids.filter(id=>NAV_LABEL[id]).map(id=>[id,NAV_LABEL[id]])]);
 const NAV_ICON={Home:'M3 11l9-8 9 8M5 10v10h14V10',Practice:'M4 20l4-1 11-11-3-3L5 16zM14 6l3 3',Library:'M4 5h6v14H4zM12 5h8v14h-8z',Plan:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',Settings:'M4 7h16M4 12h16M4 17h16M9 5v4M15 10v4M8 15v4'};
 UI.navOpen={};UI.sheet=null;
 const groupOf=id=>(NAV.find(g=>g[1].some(x=>x[0]===id))||[])[0];
