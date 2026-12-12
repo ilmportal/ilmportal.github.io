@@ -133,7 +133,7 @@ const REGISTERS=[
 
 /* ---------- Quiz banks ---------- */
 const QB={
- lesson1:{title:'Lesson 001 verification',desc:'Checks what you actually retained from the first ChatGPT lesson.',q:[
+ lesson1:{title:'Lesson 001 verification',desc:'Checks what you actually retained from the first lesson.',q:[
   {q:'Which group of letters shares one basic shape and differs only by dots?',o:['ب ت ث','ا د ر','ج ح ع','ص س ط'],a:0,w:'Bāʾ, tāʾ, thāʾ share a skeleton: 1 dot below, 2 above, 3 above.'},
   {q:'How many dots does ث (thāʾ) have, and where?',o:['Three, above','Two, above','One, below','Three, below'],a:0,w:'Three dots above. ت has two above; ب has one below.'},
   {q:'The short vowel mark fatḥa sounds like:',o:['Short "a"','Short "i"','Short "u"','Long "ā"'],a:0,w:'Fatḥa = a, kasra = i, ḍamma = u. Long vowels use ا ي و.'},

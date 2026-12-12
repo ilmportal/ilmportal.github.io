@@ -95,7 +95,7 @@ const GL={Home:'Where to begin.',Practice:'Daily practice: reading, writing, lis
 const DESC={start:'Five-minute setup, step by step.',today:'Your dashboard: streak, cards due and the day\'s session.',home:'Welcome and where things are.',review:'Spaced-repetition cards that are due now.',alphabet:'Learn the letters, forms and sounds.',trace:'Trace letters and words on screen and check your attempt.',texts:'Words and phrases from your own texts, turned into cards.',quran:'Short surahs word by word, with follow-along audio.',quiz:'Test yourself and see what stuck.',compare:'Judaism, Christianity and Islam side by side.',timeline:'Key events across the history.',sunnishia:'The two main branches, described fairly.',sources:'Books, articles and links behind the content.',roadmap:'The twelve months at a glance.',assess:'Monthly can-do checks.',journal:'Notes on what you studied and how it felt.',dearborn:'Local places and community resources.',audit:'Independent review of the original study plan.',voice:'Pick a voice and check sound reaches your headphones.',backup:'Export, import and the handoff packet for a tutor.',about:'Credits, sources and license.'};
 const groupOf=id=>Object.keys(GID).find(g=>GID[g]===id)||(NAV.find(g=>g[1].some(x=>x[0]===id))||[])[0];
 function vGroup(g){const items=(NAV.find(x=>x[0]===g)||[,[]])[1];
-  return `<p class="eyebrow">Section</p><h1>${g}</h1><p class="lede">${GL[g]}</p><div class="grid w2">${items.map(([id,l])=>`<a class="card gcard" href="#${id}"><h3>${l}${id==='review'&&stat().due?` <span class="pill">${stat().due} due</span>`:''}</h3><p class="small muted">${DESC[id]||''}</p></a>`).join('')}</div>`}
+  return `<p class="eyebrow">Section</p><h1>${g}</h1><p class="lede">${GL[g]}</p><div class="grid w2 ggrid">${items.map(([id,l])=>`<a class="card gcard" href="#${id}"><h3>${l}${id==='review'&&stat().due?` <span class="pill">${stat().due} due</span>`:''}</h3><p class="small muted">${DESC[id]||''}</p></a>`).join('')}</div>`}
 const navLink=(id,l)=>`<a href="#${id}" data-cur="${id}">${l}${id==='review'&&stat().due?`<span class="dot">${stat().due}</span>`:''}</a>`;
 const seenStart=()=>{try{return localStorage.getItem('ilm-seen-start')==='1'}catch(e){return true}};
 const sideOn=()=>{try{return localStorage.getItem('ilm-side')==='1'}catch(e){return false}};
@@ -114,15 +114,19 @@ function renderNav(cur){
 function vHome(){
   const n=dayNum(),st=stat(),m=monthIdx(),road=ROAD[m],hasStart=!!VIEWS.start;
   const fresh=Object.keys(S.log).length===0&&st.Ll===0&&!S.quiz.length;
-  const hero=fresh&&hasStart
-   ?`<div class="card ind"><h3>New here? Start with five minutes of setup</h3><p class="small">Save the link, pick a voice, choose your track and take a short first check. No account and no cost.</p><div class="row"><a class="btn pri" href="#start">Get started</a><a class="btn" href="#today">Skip to today</a></div></div>`
-   :`<div class="card ind"><h3>${n<1?'Starts '+niceDate(S.start):'Day '+n+' · '+esc(road.m)}</h3><p class="small">${st.due?st.due+' card'+(st.due===1?'':'s')+' due for review.':'No cards due right now.'} About 35 minutes covers a full day.</p><div class="row"><a class="btn pri" href="#today">Open today</a><a class="btn" href="#review">Review cards</a></div></div>`;
+  const onboarded=seenStart()||!fresh;
+  const age=S.lastExport?Math.floor((parse(today())-parse(S.lastExport))/864e5):null;
+  const stale=S.dirty>0&&(age===null||age>=6);
+  const hero=!onboarded&&hasStart
+   ?`<div class="card ind"><h3>New here? Start with five minutes of setup</h3><p class="small">Save the link, pick a voice, choose your track and take a short first check. No account and no cost.</p><div class="row"><a class="btn pri" href="#start">Get started</a><button class="btn" data-a="skip-setup">Skip to today</button></div></div>`
+   :`<div class="card ind"><h3>${n<1?'Starts '+niceDate(S.start):'Day '+n+' · '+esc(road.m)}</h3><p class="small">${st.due?st.due+' card'+(st.due===1?'':'s')+' due for review.':'No cards due right now.'} ${streak()?streak()+'-day streak. ':''}Letters ${st.Ll}/${st.L} · words ${st.Vl}. About 35 minutes covers a full day.</p><div class="row"><a class="btn pri" href="#today">Open today</a><a class="btn" href="#review">Review cards</a>${hasStart?'<a class="btn" href="#start">Setup guide</a>':''}</div></div>`;
+  const remind=stale?`<div class="card rub" style="margin-top:12px"><h3>Back up your progress</h3><p class="small">Your progress is saved only in this browser. Browsers can clear saved site data, and Safari may do so after about a week without a visit. Copying a backup takes about ten seconds.</p><div class="row"><a class="btn pri" href="#backup">Back up now</a></div></div>`:'';
   const gc=(h,t,d)=>`<a class="card gcard" href="${h}"><h3>${t}</h3><p class="small muted">${d}</p></a>`;
   return `<p class="eyebrow">Welcome</p><h1>Ilm Portal</h1>
   <p class="lede">A calm place to study Arabic and Islamic teachings, a little each day. Your progress stays in this browser on this device, so it is your own personal Ilm Portal.</p>
-  ${hero}
+  ${hero}${remind}
   <h2>Where things are</h2>
-  <div class="grid w2">
+  <div class="grid w2 ggrid">
    ${gc('#practice','Practice','Review cards, the alphabet, tracing, Quran companion and quizzes.')}
    ${gc('#library','Library','Comparison, timeline, Sunni and Shia, and sources.')}
    ${gc('#plan','Plan','Roadmap, monthly gates, journal and local places.')}
@@ -152,7 +156,7 @@ function vToday(){
   <div class="grid w2" style="margin-top:14px">
    <div class="card"><h3>Today\'s session</h3>
     <div class="stack small">
-     <div class="ck"><div><b>35 min live chat with ChatGPT</b><br><span class="muted">Islamic studies, script, speaking. Ask it to use your handoff packet (Backup and handoff).</span></div></div>
+     <div class="ck"><div><b>35 min with your tutor or AI assistant</b><br><span class="muted">Islamic studies, script, speaking. If it is an AI, ask it to use your handoff packet (Backup and handoff).</span></div></div>
      <div class="ck"><div><b>8–12 min Review cards</b><br><span class="muted">${st.due} due. This replaces the 5-minute end-of-lesson test, because scheduled retrieval of old items measures retention. A test of the lesson just taught does not.</span></div></div>
      <div class="ck"><div><b>5 min handwriting or Quran reading</b><br><span class="muted">Alphabet lab or Quran companion.</span></div></div>
     </div>
@@ -165,7 +169,7 @@ function vToday(){
   <div class="card"><div class="row">
    <div><label for="lg-chat">Chat minutes</label><input id="lg-chat" type="number" min="0" max="300" value="${L.chat||35}" style="width:90px"></div>
    <div><label for="lg-portal">Portal minutes</label><input id="lg-portal" type="number" min="0" max="300" value="${L.portal||10}" style="width:90px"></div>
-   <div><label for="lg-les">ChatGPT lesson #</label><input id="lg-les" type="number" min="0" value="${L.lesson||Math.max(1,n)}" style="width:90px"></div>
+   <div><label for="lg-les">Lesson #</label><input id="lg-les" type="number" min="0" value="${L.lesson||Math.max(1,n)}" style="width:90px"></div>
    ${[['islam','Islamic studies'],['script','Script'],['speak','Speaking']].map(([k,l])=>`<div><label for="lg-${k}">${l} (1–5)</label><select id="lg-${k}">${[1,2,3,4,5].map(v=>`<option ${((L.conf||{})[k]||3)===v?'selected':''}>${v}</option>`).join('')}</select></div>`).join('')}
   </div>
   <label for="lg-note" style="margin-top:10px">What was hard or unclear?</label><input id="lg-note" style="width:100%" value="${esc(L.note||'')}">
@@ -235,6 +239,7 @@ function vAlpha(){
    <div class="card"><h3>Write it</h3>
     <div class="pad"><div class="ghost" lang="ar" style="${UI.guide?'':'display:none'}">${l[0]}</div><div class="base"></div><canvas id="pad"></canvas></div>
     <div class="row" style="margin-top:8px"><button class="btn sm" data-a="pad-clear">Clear</button><button class="btn sm" data-a="pad-guide">${UI.guide?'Hide guide':'Show guide'}</button><button class="btn sm" data-a="pad-rate" data-r="good">Looks right</button><button class="btn sm" data-a="pad-rate" data-r="redo">Needs work</button></div>
+    ${UI.rated&&UI.rated.k===l[0]?`<div class="okbox" role="status"><b>Logged.</b> Written ${UI.rated.n} time${UI.rated.n===1?'':'s'}. ${UI.rated.r==='good'?'Try it without the guide next.':'Trace it again, slowly.'} <button class="btn sm pri" data-a="let-step" data-d="1">Next letter ›</button></div>`:''}
     <p class="muted small">Write the skeleton first, then the dots. Arabic goes right to left, and most letters sit on a shared baseline. Written ${((S.letters[l[0]]||{}).wrote)||0} time${((S.letters[l[0]]||{}).wrote)===1?'':'s'}. Rate yourself honestly. Compare with a printed model.</p></div>
   </div>
   <div class="row" style="margin-top:14px"><button class="btn pri" data-a="quiz-start" data-k="letters">Letter quiz</button><button class="btn" data-a="go" data-h="review">Review cards</button></div>`;
@@ -264,9 +269,9 @@ function vReview(){
   <div class="row"><button class="btn pri" data-a="rev-start" ${st.due+st.fresh?'':'disabled'}>Start session (${st.due+st.fresh})</button>
   <div><label for="np">New cards a day</label><select id="np" data-ch="np">${[4,6,8,10,15,20].map(v=>`<option ${S.settings.newPerDay===v?'selected':''}>${v}</option>`).join('')}</select></div>
   <div><label for="srcsel">New card source</label><select id="srcsel" data-ch="src">${[['both','Letters and words'],['letters','Letters only'],['vocab','Words only']].map(o=>`<option value="${o[0]}" ${S.settings.src===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></div></div>
-  <h2>Add cards from your ChatGPT lessons</h2>
+  <h2>Add cards from your lessons</h2>
   <div class="card"><p class="small">Add one card, or paste several lines in the form <span class="mono">Arabic | transliteration | English | register</span>.</p>
-   <textarea id="bulk" placeholder="Arabic | transliteration | English | register (for example Levantine or Yemeni, verify)"></textarea>
+   <textarea id="bulk" placeholder="Arabic | transliteration | English | register (for example Levantine or Yemeni)"></textarea>
    <div class="row" style="margin-top:8px"><button class="btn pri" data-a="card-bulk">Add cards</button></div></div>
   <h2>Deck (${dk.length})</h2><p class="small muted" style="margin:-4px 0 10px">Tap any row to hear it. Tap again to stop. Device voices are a rough guide, so confirm with a native speaker.</p><div class="card scroll"><table><tr><th>Arabic</th><th>Say</th><th>Meaning</th><th class="hide-m">Register</th><th>State</th><th></th></tr>
   ${dk.map(c=>{const s=S.cards[c.id];return `<tr data-a="speak-row" data-t="${esc(c.ar)}" class="tapr"><td class="ar md" lang="ar"><button class="tbtn" aria-label="Hear ${esc(c.tr)}">${esc(c.ar)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12"/></svg></button></td><td>${esc(c.tr)}</td><td>${esc(c.en.length>60?c.en.slice(0,57)+'…':c.en)}</td><td class="small hide-m">${esc(c.reg)}</td><td class="small">${s?(s.int>=21?'mature':'learning')+' · due '+(s.due<=today()?'now':niceDate(s.due)):'new'}</td><td>${S.custom.find(x=>x.id===c.id)?`<button class="btn sm" data-a="card-del" data-id="${c.id}">Remove</button>`:''}</td></tr>`}).join('')}</table></div>`;
@@ -430,9 +435,9 @@ function vBackup(){
    <div class="row" style="margin-top:8px"><button class="btn pri" data-a="exp-copy">Copy</button><button class="btn" data-a="exp-dl" id="dlb" style="display:none">Download file</button></div></div>
   <div class="card" style="margin-top:12px"><h3>2. Import</h3><p class="small">Paste a previous export. Replace overwrites this browser's data. Merge keeps both, using the more recent card state.</p>
    <textarea id="imp" class="mono" placeholder="Paste exported JSON here"></textarea><div class="row" style="margin-top:8px"><button class="btn pri" data-a="imp-replace">Replace</button><button class="btn" data-a="imp-merge">Merge</button></div></div>
-  <div class="card ind" style="margin-top:12px"><h3>3. Handoff to ChatGPT (or any AI)</h3><p class="small">Paste this at the start of a lesson. It gives the tutor your actual status without relying on its memory, and asks for a receipt at the end.</p>
+  <div class="card ind" style="margin-top:12px"><h3>3. Handoff to an AI tutor</h3><p class="small">Paste this at the start of a lesson. It gives the tutor your actual status without relying on its memory, and asks for a receipt at the end.</p>
    <textarea id="hand" readonly class="mono" style="min-height:240px">${esc(handoff())}</textarea><div class="row" style="margin-top:8px"><button class="btn pri" data-a="hand-copy">Copy packet</button></div></div>
-  <div class="card" style="margin-top:12px"><h3>4. Import a lesson receipt</h3><p class="small">Paste the RECEIPT block ChatGPT gives you. New words become cards. Confidence goes in today's log.</p>
+  <div class="card" style="margin-top:12px"><h3>4. Import a lesson receipt</h3><p class="small">Paste the RECEIPT block your AI tutor gives you. New words become cards. Confidence goes in today's log.</p>
    <textarea id="rec" class="mono" placeholder="RECEIPT&#10;LESSON: 2&#10;..."></textarea><div class="row" style="margin-top:8px"><button class="btn pri" data-a="rec-import">Import receipt</button></div></div>
   <div class="card" style="margin-top:12px"><h3>Settings</h3><div class="row"><div><label for=\"trk\">Learner track</label><select id=\"trk\" data-ch=\"track\"><option value=\"beginner\" ${S.settings.track!=='heritage'?'selected':''}>Beginner</option><option value=\"heritage\" ${S.settings.track==='heritage'?'selected':''}>Heritage learner (you speak or understand Arabic but read and write little)</option></select></div><div><label for="sd">Plan start date</label><input type="date" id="sd" data-ch="sd" value="${S.start}"></div><div><label>&nbsp;</label><button class="btn sm" data-a="restart-today">Restart day 1 today</button></div></div>
    <p class="small muted" style="margin-top:10px">To erase everything in this browser, type RESET.</p><div class="row"><input id="rs" style="width:120px" aria-label="Type RESET"><button class="btn" data-a="reset">Erase</button></div></div>`;
@@ -541,7 +546,7 @@ function vStart(){
   return `<p class="eyebrow">Five minutes</p><h1>Getting started</h1>
   <p class="lede">No account, no download, no cost. Follow the steps below once, then use Today each day.</p>
   <div class="stack">
-  <div class="card"><h3>1. Save the link</h3><p class="small">Bookmark this page, or add it to your phone's home screen so it opens like an app. On iPhone, open it in Safari, tap Share, then Add to Home Screen. On Android, open it in Chrome, tap the menu, then Add to Home screen or Install app. On a computer, press Ctrl+D (Cmd+D on Mac) to bookmark. Menu names vary by version.</p></div>
+  <div class="card"><h3>1. Save the link</h3><p class="small">Bookmark this page, or add it to your phone's home screen so it opens like an app. On iPhone, open it in Safari, tap Share, then Add to Home Screen. On Android, open it in Chrome, tap the menu, then Add to Home screen or Install app. On a computer, press Ctrl+D (Cmd+D on Mac) to bookmark. Menu names vary by version. <b>On iPhone and iPad, add it to your Home Screen before you start studying.</b> The Home Screen version keeps its own separate saved data, and Safari can clear a website\'s saved data after about a week without a visit. If you already studied in Safari, export a backup first (Backup and handoff) and import it into the Home Screen version.</p></div>
   <div class="card"><h3>2. Use the same browser each time</h3><p class="small">Your progress is saved in this browser on this device only. There is no account. Clearing browser data, using private mode, or switching browsers or devices starts you fresh.</p></div>
   <div class="card"><h3>3. Set up your voice</h3><p class="small">Open <a href="#voice">Voice and audio</a>, preview the Arabic voices and pick one. Press a Listen button again to stop it. If sound plays from the wrong speaker, that page has steps for headphones.</p></div>
   <div class="card"><h3>4. Pick your track</h3><p class="small">In <a href="#backup">Backup and handoff</a>, settings, choose Beginner or Heritage learner (you speak or understand Arabic but read and write little).</p></div>
@@ -670,17 +675,18 @@ const A={
   'side-toggle':()=>{try{localStorage.setItem('ilm-side',sideOn()?'0':'1')}catch(e){}applySide()},
   speak:b=>speak(b.dataset.t),
   'speak-row':b=>speak(b.dataset.t),
+  'skip-setup':()=>{try{localStorage.setItem('ilm-seen-start','1')}catch(e){}location.hash='#today'},
   'voice-use':b=>{S.settings.voice=b.dataset.u;S.settings.voiceSet=true;save();toast('Voice saved.');render(true);speak('مَرْحَبًا',b.dataset.u)},
   'voice-prev':b=>speak('مَرْحَبًا، كَيْفَ حَالُك؟',b.dataset.u||pickVoice()&&pickVoice().voiceURI||''),
   tone:()=>{try{const C=new(window.AudioContext||window.webkitAudioContext)(),o=C.createOscillator(),g=C.createGain();o.frequency.value=440;g.gain.value=.08;o.connect(g);g.connect(C.destination);o.start();o.stop(C.currentTime+.6)}catch(e){toast('Audio test is not available here.')}},
   'voice-skip':()=>{S.settings.voiceSet=true;save();render(true)},
-  'let-sel':b=>{UI.letter=+b.dataset.i;render(true);showLetter()},
-  'let-step':b=>{UI.letter=(UI.letter+(+b.dataset.d)+LETTERS.length)%LETTERS.length;render(true);showLetter()},
+  'let-sel':b=>{UI.letter=+b.dataset.i;UI.rated=null;render(true);showLetter()},
+  'let-step':b=>{UI.letter=(UI.letter+(+b.dataset.d)+LETTERS.length)%LETTERS.length;UI.rated=null;render(true);showLetter()},
   'go-grid':()=>{const g=document.getElementById('lt-grid');if(g)g.scrollIntoView({behavior:'smooth',block:'start'})},
   'let-rec':()=>{const k=LETTERS[UI.letter][0];const o=S.letters[k]||(S.letters[k]={});o.rec=!o.rec;save();render(true)},
   'pad-clear':()=>{const c=$('#pad');c&&c.clearPad&&c.clearPad()},
   'pad-guide':()=>{UI.guide=!UI.guide;const g=$('.ghost');if(g)g.style.display=UI.guide?'':'none';const b=$('[data-a="pad-guide"]');if(b)b.textContent=UI.guide?'Hide guide':'Show guide'},
-  'pad-rate':b=>{const k=LETTERS[UI.letter][0],o=S.letters[k]||(S.letters[k]={});o.wrote=(o.wrote||0)+1;o.last=b.dataset.r;save();toast(b.dataset.r==='good'?'Logged. Try it without the guide next.':'Logged. Trace it again, slowly.');const c=$('#pad');c&&c.clearPad&&c.clearPad()},
+  'pad-rate':b=>{const k=LETTERS[UI.letter][0],o=S.letters[k]||(S.letters[k]={});o.wrote=(o.wrote||0)+1;o.last=b.dataset.r;save();UI.rated={k,r:b.dataset.r,n:o.wrote};render(true)},
   'rev-start':()=>{const q=[...dueIds(),...newIds()];UI.rev={active:true,q:q.slice(1),cur:q[0]||null,shown:false,dir:UI.rev.dir||'ar',showTr:false,done:0};render(true)},
   'rev-show':()=>{if(!UI.rev.shown){UI.rev.shown=true;render(true)}},
   'rev-tr':e=>{UI.rev.showTr=true;render(true)},
