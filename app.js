@@ -14,7 +14,7 @@ const STRIP=/[ؐ-ًؚ-ٰٟۖ-ۭ]/g;
 /* ---------- state ---------- */
 const KEY='ilm-portal-share-v1';
 let S, storageOK=true;
-const blank=()=>({v:1,start:'2026-12-10',settings:{newPerDay:8,src:'both',skin:'manuscript',track:'beginner'},log:{},cards:{},newCount:{},quiz:[],cando:{},imm:{},journal:[],lessons:[],letters:{},custom:[],lastExport:null,dirty:0,texts:{notes:{},custom:[],qa:{}}});
+const blank=()=>({v:1,start:today(),settings:{newPerDay:8,src:'both',skin:'manuscript',track:'beginner'},log:{},cards:{},newCount:{},quiz:[],cando:{},imm:{},journal:[],lessons:[],letters:{},custom:[],lastExport:null,dirty:0,texts:{notes:{},custom:[],qa:{}}});
 function load(){try{const r=localStorage.getItem(KEY);if(r){S=Object.assign(blank(),JSON.parse(r));S.settings=Object.assign(blank().settings,S.settings);S.texts=S.texts||{notes:{},custom:[]};S.texts.qa=S.texts.qa||{};return}}catch(e){storageOK=false}S=blank()}
 function save(){S.dirty=(S.dirty||0)+1;try{localStorage.setItem(KEY,JSON.stringify(S));storageOK=true}catch(e){storageOK=false}badge()}
 function badge(){const b=$('#savebadge');if(!b)return;const sk=S.settings.skin||'manuscript';b.innerHTML='<div class="skins" role="group" aria-label="Colour theme">'+[['manuscript','Classic'],['yemen','Yemen'],['islam','Islam']].map(x=>`<button data-a="skin" data-k="${x[0]}" class="${sk===x[0]?'on':''}">${x[1]}</button>`).join('')+'</div>'+(storageOK?'Saved in this browser only.':'<b>Browser storage unavailable.</b>')+'<br>'+(S.dirty?S.dirty+' change'+(S.dirty>1?'s':'')+' since last export. ':'')+'<a href="#backup">Export a backup</a>.'}
@@ -428,7 +428,7 @@ function vBackup(){
    <textarea id="hand" readonly class="mono" style="min-height:240px">${esc(handoff())}</textarea><div class="row" style="margin-top:8px"><button class="btn pri" data-a="hand-copy">Copy packet</button></div></div>
   <div class="card" style="margin-top:12px"><h3>4. Import a lesson receipt</h3><p class="small">Paste the RECEIPT block ChatGPT gives you. New words become cards. Confidence goes in today's log.</p>
    <textarea id="rec" class="mono" placeholder="RECEIPT&#10;LESSON: 2&#10;..."></textarea><div class="row" style="margin-top:8px"><button class="btn pri" data-a="rec-import">Import receipt</button></div></div>
-  <div class="card" style="margin-top:12px"><h3>Settings</h3><div class="row"><div><label for=\"trk\">Learner track</label><select id=\"trk\" data-ch=\"track\"><option value=\"beginner\" ${S.settings.track!=='heritage'?'selected':''}>Beginner</option><option value=\"heritage\" ${S.settings.track==='heritage'?'selected':''}>Heritage learner (you speak or understand Arabic but read and write little)</option></select></div><div><label for="sd">Plan start date</label><input type="date" id="sd" data-ch="sd" value="${S.start}"></div></div>
+  <div class="card" style="margin-top:12px"><h3>Settings</h3><div class="row"><div><label for=\"trk\">Learner track</label><select id=\"trk\" data-ch=\"track\"><option value=\"beginner\" ${S.settings.track!=='heritage'?'selected':''}>Beginner</option><option value=\"heritage\" ${S.settings.track==='heritage'?'selected':''}>Heritage learner (you speak or understand Arabic but read and write little)</option></select></div><div><label for="sd">Plan start date</label><input type="date" id="sd" data-ch="sd" value="${S.start}"></div><div><label>&nbsp;</label><button class="btn sm" data-a="restart-today">Restart day 1 today</button></div></div>
    <p class="small muted" style="margin-top:10px">To erase everything in this browser, type RESET.</p><div class="row"><input id="rs" style="width:120px" aria-label="Type RESET"><button class="btn" data-a="reset">Erase</button></div></div>`;
 }
 
@@ -685,6 +685,7 @@ const A={
   'imp-merge':()=>doImport(true),
   'hand-copy':()=>copyText($('#hand').value),
   'rec-import':()=>importReceipt($('#rec').value),
+  'restart-today':()=>{if(confirm('Make today Day 1 of the 365-day plan? Your cards, logs and quiz results are kept; only the day count and roadmap dates move.')){S.start=today();save();toast('Day 1 is now today.');render(true)}},
   reset:()=>{if($('#rs').value.trim()==='RESET'){S=blank();try{localStorage.removeItem(KEY)}catch(e){}save();toast('Erased.');render()}else toast('Type RESET first.')}
 };
 function addCard(ar,tr,en,reg){if(S.custom.some(c=>c.ar===ar&&c.en===en))return;S.custom.push({id:'C'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),ar,tr,en,reg,note:''})}
