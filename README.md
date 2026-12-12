@@ -1,17 +1,19 @@
-# Ilm Portal
+# Open Ilm
 
-A free, no-account study tool for Arabic and Islamic studies. It is plain HTML, CSS and JavaScript with no build step. Progress is saved in each learner's own browser (localStorage) and can be exported and imported as a JSON file.
+**Arabic & Islamic Studies.** *Knowledge begins with curiosity.*
+
+Open Ilm (ʿilm, عِلْم, is Arabic for knowledge) was first called Ilm Portal; the web address and repository name still use the earlier name. It is a free, no-account study tool for Arabic and Islamic studies. It is plain HTML, CSS and JavaScript with no build step. Progress is saved in each learner's own browser (localStorage) and can be exported and imported as a JSON file.
 
 Version: see `APP_VERSION` in `data.js`.
 
 ## Purpose and principles
 The wording below is quoted from `CHARTER` in `data.js`, which is the single source. The About page, the Home page and the AI-tutor handoff packet read from it, and `tests/regression.js` (X16) checks that they and this README still agree. Change `CHARTER` first, then update this section.
 
-> Ilm Portal is a free, self-paced resource for learning Arabic and exploring Islam: its history, beliefs, practices and culture. It is for complete beginners, for people who grew up hearing Arabic at home, and for anyone who is curious, including people still working out what they believe. You don't need to hold any particular belief to learn here, whether or not you are considering conversion.
+> Open Ilm is a free, self-paced resource for learning Arabic and exploring Islam: its history, beliefs, practices and culture. It is for complete beginners, for people who grew up hearing Arabic at home, and for anyone who is curious, including people still working out what they believe. You don't need to hold any particular belief to learn here, whether or not you are considering conversion.
 >
-> The portal is not a religious authority and does not try to persuade anyone. What you believe, and whether you believe, is your decision. For religious rulings and the interpretation of scripture, consult qualified scholars. For Arabic language and pronunciation, consult qualified Arabic teachers and fluent speakers.
+> Open Ilm is not a religious authority and does not try to persuade anyone. What you believe, and whether you believe, is your decision. For religious rulings and the interpretation of scripture, consult qualified scholars. For Arabic language and pronunciation, consult qualified Arabic teachers and fluent speakers.
 
-Guiding principles: Curiosity without judgment · Knowledge without coercion · Disagreement without disrespect · Progress without pressure. Learn. Understand. Grow.
+Guiding principles: Curiosity without judgment · Knowledge without coercion · Disagreement without disrespect · Progress without pressure. Knowledge begins with curiosity. Free to learn. Free to explore. Free to think.
 
 Rules for contributors:
 - AI-assisted is a development method. Accuracy is the standard. Accountability is the obligation: say plainly where AI was used, and say what has and has not been reviewed.
@@ -32,7 +34,7 @@ Rules for contributors:
 When you change any shipped file, bump `APP_VERSION` in `data.js` and the cache name `V` in `sw.js` together. The tests check that they match.
 
 ## Tests
-`node tests/regression.js` starts a local server and drives the portal in headless Chromium (needs Node and Playwright). It covers malformed imports, export and import round trips, merge rules, zero minutes, mastery gates, the tutor packet, permanent card ids, time displays, escaping of imported text, recovery, export recording, keyboard access, speech errors, storage failure, the service worker, phone-width overflow and external requests. It does not replace testing on real phones.
+`node tests/regression.js` starts a local server and drives the app in headless Chromium (needs Node and Playwright). It covers malformed imports, export and import round trips, merge rules, zero minutes, mastery gates, the tutor packet, permanent card ids, time displays, escaping of imported text, recovery, export recording, keyboard access, speech errors, storage failure, the service worker, phone-width overflow and external requests. It does not replace testing on real phones.
 
 ## Data and privacy
 - No accounts, no analytics. Fonts and code are served from the site itself.

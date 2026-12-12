@@ -1,13 +1,13 @@
-/* Content for Ilm Portal. Everything here was written by Claude in Dec 2026 from its own knowledge,
+/* Content for Open Ilm. Everything here was written by Claude in Dec 2026 from its own knowledge,
    except local-institution details, which came from public web listings and are flagged "verify". */
-const APP_VERSION='2026.12.12-d';
+const APP_VERSION='2026.12.12-e';
 const SCHEMA=2;
 /* Permanent card ids. Letters use "l-name", words use "vNNN". An id is never reused or renumbered.
    To add a word, append it with the next free number. To remove one, delete the entry and list its id in RETIRED_IDS.
    LEGACY_IDS maps the old position-based ids (L0..L27, V0..V49, from the first public release) to the permanent ids. */
 const LEGACY_IDS={'L0':'l-alif','L1':'l-ba','L2':'l-ta','L3':'l-tha','L4':'l-nun','L5':'l-ya','L6':'l-jim','L7':'l-hha','L8':'l-kha','L9':'l-dal','L10':'l-dhal','L11':'l-ra','L12':'l-zay','L13':'l-sin','L14':'l-shin','L15':'l-sad','L16':'l-dad','L17':'l-tta','L18':'l-zza','L19':'l-ayn','L20':'l-ghayn','L21':'l-fa','L22':'l-qaf','L23':'l-kaf','L24':'l-lam','L25':'l-mim','L26':'l-ha','L27':'l-waw','V0':'v001','V1':'v002','V2':'v003','V3':'v004','V4':'v005','V5':'v006','V6':'v007','V7':'v008','V8':'v009','V9':'v010','V10':'v011','V11':'v012','V12':'v013','V13':'v014','V14':'v015','V15':'v016','V16':'v017','V17':'v018','V18':'v019','V19':'v020','V20':'v021','V21':'v022','V22':'v023','V23':'v024','V24':'v025','V25':'v026','V26':'v027','V27':'v028','V28':'v029','V29':'v030','V30':'v031','V31':'v032','V32':'v033','V33':'v034','V34':'v035','V35':'v036','V36':'v037','V37':'v038','V38':'v039','V39':'v040','V40':'v041','V41':'v042','V42':'v043','V43':'v044','V44':'v045','V45':'v046','V46':'v047','V47':'v048','V48':'v049','V49':'v050'};
 const RETIRED_IDS=['v048'];
-/* The one daily routine. Every study-time figure in the portal comes from this list. */
+/* The one daily routine. Every study-time figure in Open Ilm comes from this list. */
 const ROUTINE=[
  {k:'remember',n:'Remember',min:5,d:'Review the cards that are due. Answer from memory before you look.',go:'review',gl:'Review cards'},
  {k:'learn',n:'Learn',min:8,d:'One new thing: a letter, a few words, or the next item in this month\u2019s plan. A tutor can lead this block, or you can do it alone.',h:'Pick words you already say at home and learn to read and write them. A tutor can lead this block, or you can do it alone.',go:'alphabet',gl:'Alphabet lab'},
@@ -486,19 +486,21 @@ const CANDO=[
    Change a status to a reviewer's name and date only when a qualified person has actually reviewed that area. */
 /* The purpose statement and guiding principles. This is the single source: the About page, the Home page, the AI-tutor handoff
    packet (CHARTER.tutor) and the README all use or quote it, and tests/regression.js checks that they still agree.
-   Do not claim here anything the portal does not do. In particular, do not say the content is reviewed or balanced until qualified people have reviewed it. */
+   Do not claim here anything Open Ilm does not do. In particular, do not say the content is reviewed or balanced until qualified people have reviewed it. */
 const CORRECTIONS_URL='https://github.com/ilmportal/ilmportal.github.io/issues';
 const CHARTER={
- purpose:'Ilm Portal is a free, self-paced resource for learning Arabic and exploring Islam: its history, beliefs, practices and culture. It is for complete beginners, for people who grew up hearing Arabic at home, and for anyone who is curious, including people still working out what they believe. You don\'t need to hold any particular belief to learn here, whether or not you are considering conversion.',
- knowledge:'The portal distinguishes between history, belief and culture, although they overlap. Timeline events, comparison tables and Quran notes are labelled by the kind of claim and how well it is supported (Consensus, Traditional, Disputed, Belief, Cultural). Sunni and Shia views are both described, and where scholars disagree, it says so. It was written with help from AI and has not yet been reviewed by qualified scholars, teachers or language specialists; the Content review status table below shows what has and has not been checked. If you find an error, report it with a source. Reports are checked and, if confirmed, corrected and logged.',
- freedom:'The portal is not a religious authority and does not try to persuade anyone. What you believe, and whether you believe, is your decision. For religious rulings and the interpretation of scripture, consult qualified scholars. For Arabic language and pronunciation, consult qualified Arabic teachers and fluent speakers.',
+ purpose:'Open Ilm is a free, self-paced resource for learning Arabic and exploring Islam: its history, beliefs, practices and culture. It is for complete beginners, for people who grew up hearing Arabic at home, and for anyone who is curious, including people still working out what they believe. You don\'t need to hold any particular belief to learn here, whether or not you are considering conversion.',
+ knowledge:'Open Ilm distinguishes between history, belief and culture, although they overlap. Timeline events, comparison tables and Quran notes are labelled by the kind of claim and how well it is supported (Consensus, Traditional, Disputed, Belief, Cultural). Sunni and Shia views are both described, and where scholars disagree, it says so. It was written with help from AI and has not yet been reviewed by qualified scholars, teachers or language specialists; the Content review status table below shows what has and has not been checked. If you find an error, report it with a source. Reports are checked and, if confirmed, corrected and logged.',
+ freedom:'Open Ilm is not a religious authority and does not try to persuade anyone. What you believe, and whether you believe, is your decision. For religious rulings and the interpretation of scripture, consult qualified scholars. For Arabic language and pronunciation, consult qualified Arabic teachers and fluent speakers.',
  privacy:'No accounts and no analytics. Progress is saved in this browser on this device and can be lost if you clear your browser data, so export a backup regularly. Speech features and any AI tutor you paste into are separate services with their own policies, so avoid sharing sensitive personal information with them. GitHub Pages stores visitor IP addresses for security purposes, and the copy shared through Claude sits on Claude\'s servers, which keep their own ordinary logs.',
  principles:['Curiosity without judgment','Knowledge without coercion','Disagreement without disrespect','Progress without pressure'],
- tagline:'Learn. Understand. Grow.',
- tutor:'Do not steer the learner toward or away from any belief or practice, including conversion or leaving a faith, and do not try to persuade. What the learner believes, and whether they believe, is their decision. For religious rulings and the interpretation of scripture, point them to qualified scholars; for Arabic language and pronunciation, to qualified Arabic teachers and fluent speakers. The portal content is AI-drafted and not yet expert-reviewed: never describe it as verified.'
+ tagline:'Knowledge begins with curiosity.',
+  taglineAlt:'Free to learn. Free to explore. Free to think.',
+ tutor:'Do not steer the learner toward or away from any belief or practice, including conversion or leaving a faith, and do not try to persuade. What the learner believes, and whether they believe, is their decision. For religious rulings and the interpretation of scripture, point them to qualified scholars; for Arabic language and pronunciation, to qualified Arabic teachers and fluent speakers. Open Ilm\'s content is AI-drafted and not yet expert-reviewed: never describe it as verified.'
 };
 /* Dated log of changes to content and wording. Newest first. Shown on the About page. */
 const CORRECTIONS=[
+  {d:'12 Dec 2026',v:'2026.12.12-e',t:'Brand: the project is now called Open Ilm (it was Ilm Portal). New wordmark and icons, the descriptor "Arabic & Islamic Studies" and new taglines. The About page now explains the name, and a "Hear it" button says عِلْم aloud. The web address, saved progress and backup files are unchanged, and older backups still import.'},
   {d:'12 Dec 2026',v:'2026.12.12-d',t:'Phone layout: the Arabic mark in the page header was cut off by the header border (reported on an iPhone). It now shows in full, in light and dark mode.'},
  {d:'12 Dec 2026',v:'2026.12.12-c',t:'Added the purpose statement and guiding principles (About and Home). Study-plan labels now say "Plan day" and "suggested" so they read as a guide, not a deadline.'},
  {d:'12 Dec 2026',v:'2026.12.12-b',t:'Alphabet lab: choosing a letter now brings its lesson into view on laptop screens as well as phones.'},
@@ -575,7 +577,7 @@ const ASK=[
 
 /* ---------- Heritage learner notes ---------- */
 const HERITAGE_NOTES=[
- 'You already have the hardest part: the sounds and the vocabulary. This portal focuses on what is missing, reading and writing the script.',
+ 'You already have the hardest part: the sounds and the vocabulary. Open Ilm focuses on what is missing, reading and writing the script.',
  'Spell what you already say. Pick a word you use at home, say it aloud, then write it letter by letter in the Alphabet lab.',
  'Your family\'s dialect is your spoken base. Modern Standard Arabic is the written standard, so what you read will not always match how people talk. Both are real Arabic.',
  'If your teacher speaks a different dialect from your family (for example Egyptian), that is fine. Use the script and Modern Standard Arabic here as the shared base, and tell your teacher what you are practising.',

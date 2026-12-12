@@ -1,4 +1,4 @@
-/* Ilm Portal regression tests.
+/* Open Ilm regression tests.
    Run from the project folder:   node tests/regression.js
    Needs Node and Playwright (npm i playwright, then npx playwright install chromium; or any machine where require('playwright') works).
    The script starts its own tiny web server on a random local port, opens the portal in headless Chromium, and drives it the way a
@@ -521,7 +521,7 @@ async function main() {
     // standard browser download of a real .json file
     await page.reload(); await go(page, 'backup');
     const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-a=exp-dl]')]);
-    assert(/^ilm-portal-\d{4}-\d{2}-\d{2}\.json$/.test(dl.suggestedFilename()), 'unexpected file name ' + dl.suggestedFilename());
+    assert(/^open-ilm-\d{4}-\d{2}-\d{2}\.json$/.test(dl.suggestedFilename()), 'unexpected file name ' + dl.suggestedFilename());
     const j = JSON.parse(fs.readFileSync(await dl.path(), 'utf8')); assert.strictEqual(j.app, 'ilm-portal'); assert(j.cards);
     assert((await page.isVisible('#dlb')), 'Download button is not visible in a normal browser');
     assert.strictEqual((await getState(page)).lastExport, t);
@@ -804,6 +804,79 @@ async function main() {
       assert.deepStrictEqual(page.errs, [], 'JS errors at ' + where); await ctx.close();
     }
     await reader.context().close();
+  });
+
+  await test('X18 brand: Open Ilm identity, stable data ids, wordmark contrast in every theme, icons, pronunciation button', async () => {
+    const lum = ([r, g, b]) => { const f = c => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+    const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+    const rgb = str => str.match(/[\d.]+/g).slice(0, 3).map(Number);
+    const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+    const png = f => { const b = fs.readFileSync(path.join(ROOT, f)); assert.strictEqual(b.slice(1, 4).toString(), 'PNG', f + ' is not a PNG'); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
+    const capture = `(()=>{const ss=window.speechSynthesis;window.__said=[];window.__cancel=0;ss.getVoices=()=>[];ss.cancel=()=>{window.__cancel++};ss.speak=u=>{window.__said.push({text:u.text,lang:u.lang})};})();`;
+    const page = await newPage({ state: null, viewport: { width: 1100, height: 800 }, init: capture });
+    // 1 the name, wordmark and descriptor
+    assert(/^Open Ilm/.test(await page.title()), 'document title does not start with Open Ilm: ' + await page.title());
+    const desc = await page.getAttribute('meta[name=description]', 'content'); assert(/Open Ilm/.test(desc) && /Arabic & Islamic Studies/.test(desc), 'meta description: ' + desc);
+    assert(/Open Ilm/.test(await page.getAttribute('meta[name=apple-mobile-web-app-title]', 'content')));
+    assert(/^Open Ilm/.test(await page.getAttribute('.brand', 'aria-label')), 'the header link has no accessible name');
+    assert.strictEqual(await page.$eval('.brand .wm', e => e.innerText.trim()), 'open ilm', 'the wordmark is not lowercase "open ilm"');
+    assert(/Arabic & Islamic Studies/i.test(await page.$eval('.brand small', e => e.textContent)), 'descriptor missing from the header');
+    assert.strictEqual(await page.$eval('.brand-ar', e => e.textContent.trim()), 'عِلْم', 'the Arabic brand mark is not عِلْم');
+    assert.strictEqual(await page.$eval('h1.wm-h', e => e.innerText.trim()), 'open ilm', 'Home heading is not the wordmark');
+    const T = await page.evaluate(() => ({ tag: CHARTER.tagline, alt: CHARTER.taglineAlt }));
+    T.skins = [...(fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8').match(/const SKINS=\[(.*)\];/) || ['', ''])[1].matchAll(/\["(\w+)",\s*"/g)].map(m => m[1]);
+    const share = (fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8').match(/SHARE_TEXT='([^']*)'/) || [])[1] || '';
+    assert.strictEqual(T.tag, 'Knowledge begins with curiosity.'); assert.strictEqual(T.alt, 'Free to learn. Free to explore. Free to think.');
+    assert(/^Open Ilm:/.test(share) && !/Ilm Portal/i.test(share), 'share text still uses the old name: ' + share);
+    assert((await mainText(page)).includes(T.tag), 'Home does not show the primary tagline');
+    // 2 the old name appears only where the history is told (About name card and the corrections log); generic "the portal" wording is gone
+    let oldName = 0;
+    for (const v of ALL_VIEWS) { await go(page, v); const t = await mainText(page);
+      if (v === 'about') { oldName = (t.match(/Ilm Portal/gi) || []).length; continue; }
+      assert(!/Ilm Portal/i.test(t), 'the old name is still shown on ' + v); assert(!/\b(the|this) portal\b/i.test(t), 'generic "portal" wording is still on ' + v); }
+    assert(oldName >= 1 && oldName <= 3, 'About should mention the old name only in its history lines (found ' + oldName + ')');
+    await go(page, 'backup'); assert(/LEARNER PACKET \(from Open Ilm /.test(await page.inputValue('#hand')), 'the tutor packet does not say Open Ilm');
+    // 3 data identifiers did not change with the brand
+    const keys = await page.evaluate(() => Object.keys(localStorage)); assert(keys.length && keys.every(k => /^ilm-/.test(k)), 'unexpected storage keys: ' + keys.join(', '));
+    assert(fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8').includes("const KEY='ilm-portal-share-v1'") && fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8').includes("app:'ilm-portal'"), 'a stored-data identifier was renamed');
+    assert(T.skins.length >= 7 && ['manuscript', 'yemen', 'islam', 'egypt', 'lebanon', 'iraq', 'levant'].every(k => T.skins.includes(k)), 'the cultural themes were changed: ' + T.skins.join(','));
+    // 4 the wordmark keeps its brand colours and stays readable in every theme, light and dark
+    await go(page, 'home');
+    const BR = { light: { open: '#142E3E', ilm: '#235C50', mark: '#235C50' }, dark: { open: '#F3EFE5', ilm: '#F3EFE5', mark: '#DEBB73' } };
+    for (const skin of T.skins) for (const th of ['light', 'dark']) {
+      const m = await page.evaluate(([skin, th]) => { document.documentElement.setAttribute('data-skin', skin); document.documentElement.setAttribute('data-theme', th);
+        const c = sel => getComputedStyle(document.querySelector(sel)).color; return { open: c('.brand .wm'), ilm: c('.brand .wm .ilm'), mark: c('.brand-ar'), bg: getComputedStyle(document.body).backgroundColor }; }, [skin, th]);
+      for (const k of ['open', 'ilm', 'mark']) {
+        assert.deepStrictEqual(rgb(m[k]), hex(BR[th][k]), `${skin}/${th}: wordmark ${k} is not the brand colour ${BR[th][k]} (got ${m[k]})`);
+        const r = ratio(rgb(m[k]), rgb(m.bg)); assert(r >= 4.5, `${skin}/${th}: wordmark ${k} contrast ${r.toFixed(2)} is below 4.5 on ${m.bg}`); }
+    }
+    // the same, when the theme is left on automatic and the phone's own light or dark setting decides
+    for (const scheme of ['light', 'dark']) { await page.emulateMedia({ colorScheme: scheme });
+      for (const skin of T.skins) {
+        const m = await page.evaluate(skin => { document.documentElement.removeAttribute('data-theme'); document.documentElement.setAttribute('data-skin', skin);
+          const c = sel => getComputedStyle(document.querySelector(sel)).color; return { open: c('.brand .wm'), ilm: c('.brand .wm .ilm'), mark: c('.brand-ar'), bg: getComputedStyle(document.body).backgroundColor }; }, skin);
+        for (const k of ['open', 'ilm', 'mark']) { assert.deepStrictEqual(rgb(m[k]), hex(BR[scheme][k]), `${skin}/auto-${scheme}: wordmark ${k} is not the brand colour ${BR[scheme][k]} (got ${m[k]})`);
+          const r = ratio(rgb(m[k]), rgb(m.bg)); assert(r >= 4.5, `${skin}/auto-${scheme}: wordmark ${k} contrast ${r.toFixed(2)} is below 4.5`); } } }
+    await page.emulateMedia({ colorScheme: 'light' });
+    // 5 the pronunciation button speaks the Arabic word, and stops on a second press
+    await go(page, 'home'); const btn = '.namenote [data-a=speak][data-t="عِلْم"]'; assert(await page.$(btn), 'Hear it button missing on Home');
+    await page.click(btn); await page.waitForTimeout(60);
+    const said = await page.evaluate(() => window.__said); assert.strictEqual(said.length, 1, 'pressing Hear it did not speak once'); assert.strictEqual(said[0].text, 'عِلْم'); assert(/^ar/i.test(said[0].lang), 'the utterance is not Arabic: ' + said[0].lang);
+    assert(/Stop/.test(await page.textContent(btn)), 'the button does not change to Stop while speaking'); await page.click(btn); await page.waitForTimeout(40);
+    assert(/Hear it/.test(await page.textContent(btn)), 'the button did not return to Hear it'); assert((await page.evaluate(() => window.__cancel)) >= 1, 'a second press did not cancel the speech');
+    await go(page, 'about'); assert(await page.$('#main [data-a=speak][data-t="عِلْم"]'), 'Hear it button missing on About'); const ab = await mainText(page);
+    assert(/film/i.test(ab) && /ʿayn/.test(ab) && /Arabic for knowledge/i.test(ab), 'About does not explain how to say and what ilm means');
+    // 6 icons, manifest and cards exist at the declared sizes
+    const man = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf8'));
+    assert.strictEqual(man.name, 'Open Ilm'); assert.strictEqual(man.short_name, 'Open Ilm'); assert.strictEqual(man.theme_color, '#142E3E'); assert.strictEqual(man.background_color, '#142E3E');
+    for (const ic of man.icons) { const [w, h] = png(ic.src); assert.deepStrictEqual([w, h], ic.sizes.split('x').map(Number), ic.src + ' is not ' + ic.sizes); }
+    const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    for (const [href, wh] of [['icon-180.png', [180, 180]], ['favicon-32.png', [32, 32]], ['favicon-16.png', [16, 16]]]) { assert(html.includes(href), 'index.html does not link ' + href); assert.deepStrictEqual(png(href), wh, href + ' has the wrong size'); }
+    const ico = fs.readFileSync(path.join(ROOT, 'favicon.ico')); assert(html.includes('favicon.ico')); assert.strictEqual(ico.readUInt16LE(4), 3, 'favicon.ico should hold 16, 32 and 48 px images');
+    assert.deepStrictEqual([0, 1, 2].map(i => ico[6 + i * 16] || 256).sort((a, b) => a - b), [16, 32, 48]);
+    for (const f of ['quick-card.png', 'invitation-card.png']) assert.strictEqual(png(f)[0], 2200, f + ' is not the expected width');
+    const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8'); assert(/^# Open Ilm/m.test(readme) && readme.includes(T.tag) && readme.includes(T.alt), 'README does not carry the new name and taglines');
+    noPageErrors(page, 'brand'); await page.context().close();
   });
 
   await browser.close(); srv.close();

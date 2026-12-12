@@ -15,6 +15,7 @@ const NO_ALIF=new Set(['ٱلرحمن','إله']);
 const STRIP=/[ؐ-ًؚ-ٰٟۖ-ۭ]/g;
 
 /* ---------- state ---------- */
+/* Storage keys and the export's app id are stable data identifiers, not the brand name: renaming them would orphan saved progress and old backups. */
 const KEY='ilm-portal-share-v1',KEY_PREV=KEY+'-previous',KEY_DMG=KEY+'-damaged',KEY_PRE2=KEY+'-before-v2';
 let S, storageOK=true, loadNote='', prevMem=null;
 const blank=()=>({v:SCHEMA,start:today(),settings:{newPerDay:8,src:'both',skin:'manuscript',track:'beginner'},log:{},cards:{},newCount:{},quiz:[],cando:{},imm:{},journal:[],lessons:[],letters:{},custom:[],trace:{},lastExport:null,dirty:0,texts:{notes:{},custom:[],qa:{}}});
@@ -33,9 +34,9 @@ const ID_RE=/^[A-Za-z][A-Za-z0-9_-]{0,40}$/;
 const hasOwn=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 function normalize(d,strict){
   const warn=[];const bad=m=>{if(strict)throw new Error(m);warn.push(m)};
-  if(!isObj(d))throw new Error('This is not an Ilm Portal export. It should be one JSON object.');
-  if(d.v!==1&&d.v!==2)throw new Error('This is not an Ilm Portal export (missing or unknown version).');
-  if(!isObj(d.cards))throw new Error('This is not a usable Ilm Portal export: "cards" is missing or is not an object.');
+  if(!isObj(d))throw new Error('This is not an Open Ilm export. It should be one JSON object.');
+  if(d.v!==1&&d.v!==2)throw new Error('This is not an Open Ilm export (missing or unknown version).');
+  if(!isObj(d.cards))throw new Error('This is not a usable Open Ilm export: "cards" is missing or is not an object.');
   const coll=(k,arr)=>{const v=d[k];if(v===undefined)return arr?[]:{};if(arr?Array.isArray(v):isObj(v))return v;bad('"'+k+'" has the wrong shape.');return arr?[]:{}};
   const o=blank();
   if(okDate(d.start))o.start=d.start;else if(strict||d.start!==undefined)bad('"start" is not a valid date (expected YYYY-MM-DD).');
@@ -258,7 +259,7 @@ const NAV=[['Home',['home','start','today']],['Practice',['review','alphabet','t
 const NAV_ICON={Home:'M3 11l9-8 9 8M5 10v10h14V10',Practice:'M4 20l4-1 11-11-3-3L5 16zM14 6l3 3',Library:'M4 5h6v14H4zM12 5h8v14h-8z',Plan:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',Settings:'M4 7h16M4 12h16M4 17h16M9 5v4M15 10v4M8 15v4'};
 UI.navOpen={};
 const GID={Home:'home',Practice:'practice',Library:'library',Plan:'plan',Settings:'settings'};
-const GL={Home:'Where to begin.',Practice:'Daily practice: reading, writing, listening and testing yourself.',Library:'Background reading and reference, with the sources behind it.',Plan:'Your roadmap, progress checks, journal and local places.',Settings:'Voice, backups and information about this portal.'};
+const GL={Home:'Where to begin.',Practice:'Daily practice: reading, writing, listening and testing yourself.',Library:'Background reading and reference, with the sources behind it.',Plan:'Your roadmap, progress checks, journal and local places.',Settings:'Voice, backups and information about Open Ilm.'};
 const DESC={start:'Five-minute setup, step by step.',today:'Your dashboard: streak, cards due and the day\'s session.',home:'Welcome and where things are.',review:'Spaced-repetition cards that are due now.',alphabet:'Learn the letters, forms and sounds.',trace:'Trace letters and words on screen and check your attempt.',texts:'Words and phrases from your own texts, turned into cards.',quran:'Short surahs word by word, with follow-along audio.',quiz:'Test yourself and see what stuck.',compare:'Judaism, Christianity and Islam side by side.',timeline:'Key events across the history.',sunnishia:'The two main branches, described fairly.',sources:'Books, articles and links behind the content.',roadmap:'The twelve months at a glance.',assess:'Monthly can-do checks.',journal:'Notes on what you studied and how it felt.',dearborn:'Local places and community resources.',voice:'Pick a voice and check sound reaches your headphones.',backup:'Export, import and the handoff packet for a tutor.',about:'Credits, sources and license.'};
 const groupOf=id=>Object.keys(GID).find(g=>GID[g]===id)||(NAV.find(g=>g[1].some(x=>x[0]===id))||[])[0];
 function vGroup(g){const items=(NAV.find(x=>x[0]===g)||[,[]])[1];
@@ -277,9 +278,17 @@ function renderNav(cur){
 }
 
 /* ---------- views ---------- */
-const SITE_URL='https://ilmportal.github.io/',SHARE_TEXT='Ilm Portal: a free study tool for Arabic and Islamic teachings. No account needed. Works on phones, iPads and computers.';
+const SITE_URL='https://ilmportal.github.io/',SHARE_TEXT='Open Ilm: Knowledge begins with curiosity. A free study tool for Arabic and Islamic studies. No account needed. Works on phones, iPads and computers.';
 function principlesList(){return `<ul class="prin">${CHARTER.principles.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`}
-function shareCard(){return `<div class="card" style="margin-top:14px"><h3>Share Ilm Portal</h3><p class="small">Send the link to someone who might find it useful. It is free, needs no account, and the portal itself does not send what you study anywhere.</p><p class="small"><code>${SITE_URL}</code></p><div class="row"><button class="btn pri" data-a="share-site">Share</button><button class="btn" data-a="copy-link">Copy link</button><a class="btn" href="invitation-card.png" target="_blank" rel="noopener">Invitation card</a></div></div>`}
+function shareCard(){return `<div class="card" style="margin-top:14px"><h3>Share Open Ilm</h3><p class="small">Send the link to someone who might find it useful. It is free, needs no account, and Open Ilm itself does not send what you study anywhere.</p><p class="small"><code>${SITE_URL}</code></p><div class="row"><button class="btn pri" data-a="share-site">Share</button><button class="btn" data-a="copy-link">Copy link</button><a class="btn" href="invitation-card.png" target="_blank" rel="noopener">Invitation card</a></div></div>`}
+/* The name, explained and spoken. The Arabic is read by the learner's own device voice (see speak()). */
+function hearBtn(){return `<button class="btn" data-a="speak" data-t="عِلْم" aria-label="Hear the word ilm in Arabic">▶ Hear it</button>`}
+function nameNote(){return `<div class="namenote"><p class="small"><b>ʿilm</b> <span class="nm-ar" lang="ar">عِلْم</span> is Arabic for knowledge. Say it like “film” without the f. <a href="#about">More on the name</a></p>${hearBtn()}</div>`}
+function nameCard(){return `<div class="card namecard"><h3>The name</h3>
+  <p class="small"><b>Ilm</b> (<span class="nm-ar" lang="ar">عِلْم</span>, written ʿilm) is Arabic for knowledge. <b>Open</b> means free, with no account, and open to anyone, whatever they believe.</p>
+  <p class="small">To say it, think of the English word “film” without the f: a short “i”, then “lm”, all in one syllable. The Arabic begins with the letter ʿayn (<span class="nm-ar" lang="ar">ع</span>), a throat sound English does not have; the Alphabet lab covers it. The button uses your device’s Arabic voice at your chosen speed, so how it sounds depends on that voice. A fluent speaker is the best guide.</p>
+  <div class="row">${hearBtn()}<a class="btn" href="#alphabet">Alphabet lab</a></div>
+  <p class="small muted">Open Ilm was first called Ilm Portal, which is why the web address still says ilmportal.</p></div>`}
 function vHome(){
   const n=dayNum(),st=stat(),m=workMonth(),road=ROAD[m],hasStart=!!VIEWS.start;
   const fresh=Object.keys(S.log).length===0&&st.Ll===0&&!S.quiz.length;
@@ -291,15 +300,18 @@ function vHome(){
    :`<div class="card ind"><h3>${n<1?'Starts '+niceDate(S.start):'Plan day '+n+' · Month '+(m+1)+': '+esc(road.m)}</h3><p class="small">${st.due?st.due+' card'+(st.due===1?'':'s')+' due for review.':'No cards due right now.'} ${streak()?streak()+'-day streak. ':''}Letters ${st.Ll}/${st.L} · words ${st.Vl}. A suggested full day is about ${DAY_MIN} minutes, and less still counts.</p><div class="row"><a class="btn pri" href="#today">Open today</a><a class="btn" href="#review">Review cards</a>${hasStart?'<a class="btn" href="#start">Setup guide</a>':''}</div></div>`;
   const remind=stale?`<div class="card rub" style="margin-top:12px"><h3>Back up your progress</h3><p class="small">Your progress is saved only in this browser. Browsers can clear saved site data, and Safari may do so after about a week without a visit. Copying a backup takes about ten seconds.</p><div class="row"><a class="btn pri" href="#backup">Back up now</a></div></div>`:'';
   const gc=(h,t,d)=>`<a class="card gcard" href="${h}"><h3>${t}</h3><p class="small muted">${d}</p></a>`;
-  return `<p class="eyebrow">Welcome</p><h1>Ilm Portal</h1>
-  <p class="lede">A calm place to study Arabic and Islamic teachings, a little each day. Your progress stays in this browser on this device, so it is your own personal Ilm Portal.</p>
+  return `<p class="eyebrow">Welcome</p>
+  <div class="hero-id"><span class="hero-ar" lang="ar" dir="rtl" aria-hidden="true">عِلْم</span><div><h1 class="wm wm-h">Open <span class="ilm">Ilm</span></h1><p class="desc">Arabic &amp; Islamic Studies</p></div></div>
+  <p class="tagline">${esc(CHARTER.tagline)}</p>
+  <p class="lede">A calm place to study Arabic and Islamic teachings, a little each day. Your progress stays in this browser on this device, so it is private to you.</p>
+  ${nameNote()}
   ${hero}${remind}
   <h2>Where things are</h2>
   <div class="grid w2 ggrid">
    ${gc('#practice','Practice','Review cards, the alphabet, tracing, Quran companion and quizzes.')}
    ${gc('#library','Library','Comparison, timeline, Sunni and Shia, and sources.')}
    ${gc('#plan','Plan','Roadmap, monthly gates, journal and local places.')}
-   ${gc('#settings','Settings','Voice and audio, backup, and about this portal.')}
+   ${gc('#settings','Settings','Voice and audio, backup, and about Open Ilm.')}
   </div>
    <div class="card" style="margin-top:14px"><h3>Guiding principles</h3>${principlesList()}<p class="small" style="margin-bottom:0">${esc(CHARTER.tagline)} <a href="#about">Read the full purpose statement</a>.</p></div>
    ${shareCard()}
@@ -334,7 +346,7 @@ function vToday(){
   <div class="grid w2" style="margin-top:14px">
    <div class="card"><h3>Today's session · suggested ${DAY_MIN} minutes</h3>
     <div class="stack small" id="routine">${ROUTINE.map(r=>`<div class="ck"><div><b>${esc(r.n)} · ${r.min} min</b><br><span class="muted">${esc(her&&r.h?r.h:r.d)}${r.k==='remember'?' '+st.due+' due.':''} <a href="#${r.go}">${esc(r.gl)}</a></span></div></div>`).join('')}</div>
-    <p class="small muted" style="margin-top:8px">A human tutor or an AI assistant is optional. If you use one, it can lead the Learn block: give it your handoff packet (Backup and handoff). The portal works the same without one.</p>
+    <p class="small muted" style="margin-top:8px">A human tutor or an AI assistant is optional. If you use one, it can lead the Learn block: give it your handoff packet (Backup and handoff). Open Ilm works the same without one.</p>
     <div class="row" style="margin-top:10px"><button class="btn pri" data-a="go" data-h="review">Start with Remember</button></div>
    </div>
    <div class="card"><h3>Focus timer</h3><div class="timer" id="tmv">${tmFmt()}</div>
@@ -342,7 +354,7 @@ function vToday(){
   </div>
   <h2>Log today</h2>
   <div class="card"><p class="small muted" style="margin-top:0">Log what you actually did. Zero is a valid answer and is saved as zero.</p><div class="row">
-   <div><label for="lg-portal">Minutes in this portal</label><input id="lg-portal" type="number" inputmode="numeric" min="0" max="1440" value="${L.portal??0}" style="width:90px"></div>
+   <div><label for="lg-portal">Minutes in Open Ilm</label><input id="lg-portal" type="number" inputmode="numeric" min="0" max="1440" value="${L.portal??0}" style="width:90px"></div>
    <div><label for="lg-tutor">Minutes with a tutor or AI (optional)</label><input id="lg-tutor" type="number" inputmode="numeric" min="0" max="1440" value="${L.tutor??0}" style="width:90px"></div>
    <div><label for="lg-les">Tutor lesson # (optional)</label><input id="lg-les" type="number" inputmode="numeric" min="0" value="${L.lesson??''}" style="width:90px"></div>
    ${[['islam','Islamic studies'],['script','Script'],['speak','Speaking']].map(([k,l])=>`<div><label for="lg-${k}">${l} (1–5)</label><select id="lg-${k}">${[1,2,3,4,5].map(v=>`<option ${((L.conf||{})[k]||3)===v?'selected':''}>${v}</option>`).join('')}</select></div>`).join('')}
@@ -565,7 +577,7 @@ function handoff(){
   const lastQ=S.quiz.slice(-5).map(q=>`${q.k} ${q.s}/${q.n}`).join('; ');
   const lastL=S.lessons[S.lessons.length-1];
   const learner=her?'LEARNER TRACK: Heritage learner. Understands or speaks some Arabic (often a family dialect: ask which) but reads and writes little. NOT an absolute beginner. Do not teach spoken words they already use as if new. Start from the script and from reading and writing what they already say, and check listening and speaking with a few quick questions first.':'LEARNER TRACK: Beginner in Arabic. Assume no prior Arabic unless the learner tells you otherwise.';
-  return `LEARNER PACKET (from Ilm Portal ${APP_VERSION}, ${today()}). You do not remember this learner. Use only this packet.
+  return `LEARNER PACKET (from Open Ilm ${APP_VERSION}, ${today()}). You do not remember this learner. Use only this packet.
 ${learner}
 GOAL: Islamic studies and Arabic over 12 months, about ${DAY_MIN} minutes a day. The learner's religious background is not assumed, so ask. ${CHARTER.tutor} Do not ask for the learner's real name or contact details.
 DAILY ROUTINE (${DAY_MIN} min): ${ROUTINE.map(r=>r.n+' '+r.min).join(', ')}. The learner can study alone. You are optional help, most useful in the Learn block.
@@ -577,7 +589,7 @@ WEAKEST CARDS: ${weak.length?weak.map(x=>`${x.k.ar} (${x.k.tr}) = ${x.k.en}, mis
 RECENT QUIZZES: ${lastQ||'none'}.
 UNMET CAN-DO THIS MONTH: ${unmet.length?unmet.join(' | '):'all met'}.
 TODAY: Spend the first ${ROUTINE[0].min} minutes quizzing the weakest cards (the Remember block), then teach the next item of the month's plan (Islamic studies ${ROAD[m].is} / Arabic ${ROAD[m].ar}).
-AT THE END, output this block exactly so I can paste it into the portal:
+AT THE END, output this block exactly so I can paste it into Open Ilm:
 RECEIPT
 LESSON: <number>
 TOPICS: <short list>
@@ -591,14 +603,14 @@ function impMsg(text,ok){const e=$('#impmsg');if(e){e.textContent=text;e.classNa
 function vBackup(){
   const json=JSON.stringify(exportObj()),prev=readPrevious(),dmg=(()=>{try{return localStorage.getItem(KEY_DMG)}catch(e){return null}})();
   return `<p class="eyebrow">Portability</p><h1>Backup and handoff</h1>
-  <p class="lede">This portal stores progress in your browser only. That storage can be cleared, is not shared across devices, and no one else can read it. The export below is the real record. Save it somewhere you control, and do it weekly. <span id="lastexp">${S.lastExport?'Last export '+niceDate(S.lastExport)+'.':'You have not exported yet.'}</span> ${storageOK?'':'<b>Browser storage is not available in this view, so changes are kept only until you close the page.</b>'}</p>
+  <p class="lede">Open Ilm stores progress in your browser only. That storage can be cleared, is not shared across devices, and no one else can read it. The export below is the real record. Save it somewhere you control, and do it weekly. <span id="lastexp">${S.lastExport?'Last export '+niceDate(S.lastExport)+'.':'You have not exported yet.'}</span> ${storageOK?'':'<b>Browser storage is not available in this view, so changes are kept only until you close the page.</b>'}</p>
   <div class="card"><h3>1. Export everything</h3><p class="small">One JSON file with all of your progress: cards, schedule, quizzes, logs, journal, tracker, texts and settings. Plain text, readable by any program. Copy it, or download it as a file. The export is only counted as done after the copy or the download starts. On iPhone, if the file opens as text instead of saving, tap Share and choose Save to Files.</p>
    <textarea id="exp" readonly class="mono" style="min-height:90px" aria-label="Your export">${esc(json)}</textarea>
    <div class="row" style="margin-top:8px"><button class="btn pri" data-a="exp-copy">Copy</button><button class="btn" data-a="exp-dl" id="dlb">Download file</button><button class="btn" data-a="exp-select">Select all</button></div></div>
-  <div class="card" style="margin-top:12px"><h3>2. Import</h3><p class="small">Paste a previous export. The whole file is checked first; a file that is damaged or is not an Ilm Portal export is refused and nothing changes. Before any import, your current progress is kept as a recovery copy (section 5).</p>
+  <div class="card" style="margin-top:12px"><h3>2. Import</h3><p class="small">Paste a previous export. The whole file is checked first; a file that is damaged or is not an Open Ilm export is refused and nothing changes. Before any import, your current progress is kept as a recovery copy (section 5).</p>
    <p class="small"><b>Replace</b> overwrites this browser's data with the file. <b>Merge</b> keeps both, with these rules: a card keeps the version reviewed most recently (a tie goes to the one with more successful reviews); a day's log keeps the larger minutes and review counts; can-do ticks, recognized letters and finished tracker items count if ticked on either side; quiz results, journal entries, lessons, custom cards and saved texts are added when they are not already here; notes and answers keep what is already here and fill gaps. Settings, plan start date and last-export date always stay as they are on this device.</p>
    <textarea id="imp" class="mono" placeholder="Paste exported JSON here" aria-label="Paste exported JSON"></textarea><div class="row" style="margin-top:8px"><button class="btn pri" data-a="imp-replace">Replace</button><button class="btn" data-a="imp-merge">Merge</button></div><p class="small" id="impmsg" role="status"></p></div>
-  <div class="card ind" style="margin-top:12px"><h3>3. Handoff to an AI tutor (optional)</h3><p class="small">Paste this at the start of a session with a tutor or AI assistant. It gives them your status without relying on their memory, matches your learner track, and asks for a receipt at the end. You never need this to use the portal.</p>
+  <div class="card ind" style="margin-top:12px"><h3>3. Handoff to an AI tutor (optional)</h3><p class="small">Paste this at the start of a session with a tutor or AI assistant. It gives them your status without relying on their memory, matches your learner track, and asks for a receipt at the end. You never need this to use Open Ilm.</p>
    <p class="small"><b>Privacy:</b> pasting it into an AI service sends it to that company, which handles it under its own policy. The packet holds your study progress and the cards and notes you typed, not your name unless you typed it. Read it first and delete anything you would not want shared.</p>
    <textarea id="hand" readonly class="mono" style="min-height:240px" aria-label="Handoff packet">${esc(handoff())}</textarea><div class="row" style="margin-top:8px"><button class="btn pri" data-a="hand-copy">Copy packet</button></div></div>
   <div class="card" style="margin-top:12px"><h3>4. Import a lesson receipt</h3><p class="small">Paste the RECEIPT block your tutor or AI gives you. New words become cards. Confidence goes in today's log.</p>
@@ -635,19 +647,20 @@ function vTexts(){
 
 function vAbout(){
   return `<p class="eyebrow">Data</p><h1>About and license</h1>
-  <p class="lede">A self-study portal for Islamic studies and Arabic. It runs in your browser and stores progress only in this browser. Version ${esc(APP_VERSION)}.</p>
+  <p class="lede">Open Ilm: Arabic &amp; Islamic Studies. It runs in your browser and stores progress only in this browser. Version ${esc(APP_VERSION)}.</p>
+  <div class="stack" style="margin-bottom:14px">${nameCard()}</div>
   <div class="grid w2"><div class="card"><h3>Credits</h3><p class="small">Built by an independent learner with AI assistance (Claude, by Anthropic). No qualified teacher, scholar or native speaker has reviewed it yet.</p></div>
   <div class="card"><h3>License</h3><p class="small">Not yet chosen. All rights are reserved until the owner adds a license.</p></div></div>
    <h2>Purpose and principles</h2><div class="stack">
    <div class="card"><h3>Purpose</h3><p class="small">${esc(CHARTER.purpose)}</p></div>
-   <div class="card"><h3>How the portal approaches knowledge</h3><p class="small">${esc(CHARTER.knowledge)}</p></div>
+   <div class="card"><h3>How Open Ilm approaches knowledge</h3><p class="small">${esc(CHARTER.knowledge)}</p></div>
    <div class="card"><h3>Your freedom to explore</h3><p class="small">${esc(CHARTER.freedom)}</p></div>
    <div class="card"><h3>Your privacy</h3><p class="small">${esc(CHARTER.privacy)}</p></div>
-   <div class="card"><h3>Guiding principles</h3>${principlesList()}<p class="small" style="margin-bottom:0">${esc(CHARTER.tagline)}</p></div></div>
+   <div class="card"><h3>Guiding principles</h3>${principlesList()}<p class="small" style="margin-bottom:0">${esc(CHARTER.tagline)} ${esc(CHARTER.taglineAlt)}</p></div></div>
    ${shareCard()}
    <h2>What stays on your device, and what can leave it</h2><div class="stack">
   <div class="card"><p class="small"><b>Stays on your device:</b> your progress, cards, logs, journal, notes and settings. There are no accounts and no analytics, and the site loads its fonts and code from its own address, not from other companies.</p></div>
-  <div class="card"><p class="small"><b>Can leave your device only when you do it or your system does it:</b> text you paste into an AI assistant or send to someone (the share sheet and any AI service handle it under their own policies); Arabic text spoken by an “online” device voice (see Voice and audio); and pages you open on other sites, such as Quran.com. GitHub Pages stores visitor IP addresses for security purposes, and the copy shared through Claude sits on Claude\'s servers, which keep their own ordinary logs. This portal cannot see or control either.</p></div></div>
+  <div class="card"><p class="small"><b>Can leave your device only when you do it or your system does it:</b> text you paste into an AI assistant or send to someone (the share sheet and any AI service handle it under their own policies); Arabic text spoken by an “online” device voice (see Voice and audio); and pages you open on other sites, such as Quran.com. GitHub Pages stores visitor IP addresses for security purposes, and the copy shared through Claude sits on Claude\'s servers, which keep their own ordinary logs. Open Ilm cannot see or control either.</p></div></div>
   <h2>Please read</h2><div class="stack">
   <div class="card"><p class="small">This is not a scholarly authority. Everything here was drafted by an AI and has not been reviewed by a qualified teacher, scholar or native speaker. It is not independently validated. Check anything that matters with qualified people.</p></div>
   <div class="card"><p class="small">Quran text, word meanings and transliterations were not checked against a printed mushaf by a qualified reader. Verify them.</p></div>
@@ -664,20 +677,20 @@ function vVoice(){
   const vs=arVoices(),cur=pickVoice(),sample='مَرْحَبًا، كَيْفَ حَالُك؟',rate=+S.settings.rate||.75;
   return `<p class="eyebrow">Audio</p><h1>Voice and audio</h1>
   <p class="lede">Pick the device voice used by every Listen button. Press Listen again to stop. Device voices are a rough guide to pronunciation; they do not apply tajwīd and they say hard sounds crudely. A native speaker or a trained reciter is better.</p>
-  <div class="card ind"><h3>Where the speech is made</h3><p class="small">Voices marked “on device” run on your own device. Voices marked “online” may send the text being spoken, for example the Arabic word you tap, to the company that provides the voice (such as Apple, Google or Microsoft) so it can make the audio. This depends on your browser and system, and this page cannot see which it is. The portal never sends your progress, notes or settings anywhere. If that matters to you, pick an “on device” voice.</p></div>
+  <div class="card ind"><h3>Where the speech is made</h3><p class="small">Voices marked “on device” run on your own device. Voices marked “online” may send the text being spoken, for example the Arabic word you tap, to the company that provides the voice (such as Apple, Google or Microsoft) so it can make the audio. This depends on your browser and system, and this page cannot see which it is. Open Ilm never sends your progress, notes or settings anywhere. If that matters to you, pick an “on device” voice.</p></div>
   <h2>On a phone or tablet</h2>
   <details class="card dv" ${IOS?'open':''}><summary><b>iPhone and iPad</b></summary><ol class="small">
-   <li>Open the portal in <b>Safari</b> or Chrome, not inside another app's viewer (a chat app, a mail preview or the Claude app). Those viewers can block speech.</li>
+   <li>Open this site in <b>Safari</b> or Chrome, not inside another app's viewer (a chat app, a mail preview or the Claude app). Those viewers can block speech.</li>
    <li>Turn the volume up with a sound playing. Set the side switch to ring, not silent, if your device has one.</li>
    <li>Go to <b>Settings, Accessibility, Spoken Content, Voices, Arabic</b>. Tap a voice and download it. An Enhanced or Premium version sounds better if one is offered.</li>
-   <li>Come back to the portal and reload the page. Open <b>Voice and audio</b> and the voice should appear below. Press <b>Play voice sample</b>.</li>
+   <li>Come back to this site and reload the page. Open <b>Voice and audio</b> and the voice should appear below. Press <b>Play voice sample</b>.</li>
    <li>Bluetooth headphones: connect them first. iPhone then sends the sound to them. If it does not, open Control Center, touch the audio card and choose them.</li></ol></details>
   <details class="card dv" ${AND?'open':''} style="margin-top:8px"><summary><b>Android</b></summary><ol class="small">
-   <li>Use <b>Chrome</b> and open the portal in the browser itself, not inside another app.</li>
+   <li>Use <b>Chrome</b> and open this site in the browser itself, not inside another app.</li>
    <li>Go to <b>Settings, System (or General management), Languages and input, Text-to-speech output</b>. Choose <b>Speech Recognition and Synthesis from Google</b> as the engine. On Samsung phones you can also use the Samsung engine.</li>
    <li>Tap the gear next to the engine, then <b>Install voice data</b>, and download <b>Arabic</b>. Pick the variety offered, such as Saudi Arabia, Egypt or standard Arabic.</li>
    <li>Press a volume button and raise the <b>Media</b> volume, not just the ringer. Do Not Disturb usually does not mute media, but check it too.</li>
-   <li>Reload the portal, open <b>Voice and audio</b>, and press <b>Play voice sample</b>. For Bluetooth, check that Media audio is switched on for your headphones in the Bluetooth settings.</li></ol></details>
+   <li>Reload this site, open <b>Voice and audio</b>, and press <b>Play voice sample</b>. For Bluetooth, check that Media audio is switched on for your headphones in the Bluetooth settings.</li></ol></details>
   <div class="card" style="margin-top:8px"><h3>Still no sound?</h3><ul class="small">
    <li>Press <b>Play test tone</b> at the bottom of this page. If you hear the beep but no voice, the device has no Arabic voice installed or the page is inside a viewer that blocks speech.</li>
    <li>If the voice list says no Arabic voice was found, wait a few seconds and reload, since phones load voices late.</li>
@@ -687,7 +700,7 @@ function vVoice(){
   ${vs.length?`<div class="stack">${vs.map(v=>`<div class="card"><div class="row" style="justify-content:space-between"><div><b>${esc(v.name)}</b> <span class="muted small">${esc(v.lang)}${v.localService?' · on device':' · online'}</span>${cur&&cur.voiceURI===v.voiceURI?' <span class="tag D">In use</span>':''}</div><div class="row"><button class="btn sm" data-a="voice-prev" data-u="${esc(v.voiceURI)}">Preview</button><button class="btn sm pri" data-a="voice-use" data-u="${esc(v.voiceURI)}">Use this voice</button></div></div></div>`).join('')}</div>`
   :`<div class="card rub"><p class="small"><b>No Arabic voice was found.</b> The list may still be loading, so wait a moment and reload. On a Mac you can add one in System Settings, Accessibility, Spoken Content, System Voice, Manage Voices (look for Arabic). On iPhone: Settings, Accessibility, Spoken Content, Voices, Arabic. Voice names and menus vary by system version.</p><button class="btn sm" data-a="refresh">Check again</button></div>`}
   <div class="card" style="margin-top:12px"><h3>Speed</h3><div class="row"><label for="spd" style="margin:0">Speech speed</label><select id="spd" data-ch="rate">${[[.55,'Very slow'],[.75,'Slow (default)'],[.9,'Natural'],[1,'Fast']].map(([r,l])=>`<option value="${r}" ${Math.abs(rate-r)<.01?'selected':''}>${l}</option>`).join('')}</select><button class="btn sm" data-a="voice-prev" data-u="">Preview</button></div><p class="small muted">Preview says: ${esc(sample)} (marḥaban, kayfa ḥāluk? "Hello, how are you?")</p></div>
-  <h2>Appearance</h2><div class="card"><p class="small">Colour theme for the whole portal. Themes change colours only; the content is the same.</p><div class="swatches">${SKINS.map(x=>`<button class="swb ${(S.settings.skin||'manuscript')===x[0]?'on':''}" data-a="skin" data-k="${x[0]}" aria-pressed="${(S.settings.skin||'manuscript')===x[0]}"><span class="dots" aria-hidden="true">${x[2].map(c=>`<i style="background:${c}"></i>`).join('')}</span>${x[1]}</button>`).join('')}</div></div>
+  <h2>Appearance</h2><div class="card"><p class="small">Colour theme for the whole site. Themes change colours only; the content is the same.</p><div class="swatches">${SKINS.map(x=>`<button class="swb ${(S.settings.skin||'manuscript')===x[0]?'on':''}" data-a="skin" data-k="${x[0]}" aria-pressed="${(S.settings.skin||'manuscript')===x[0]}"><span class="dots" aria-hidden="true">${x[2].map(c=>`<i style="background:${c}"></i>`).join('')}</span>${x[1]}</button>`).join('')}</div></div>
   <h2>Headphones and Bluetooth</h2>
   <div class="card"><p class="small">A web page cannot choose where spoken voices play. The browser hands them to the operating system, so they go wherever the system sends them. If the voice comes out of the laptop speaker while your headphones are connected, try these in order:</p>
   <ol class="small"><li>Connect the headphones, then choose them in System Settings, Sound, Output (Mac) or in the device's audio menu.</li><li>Press the test tone below. If the beep reaches your headphones but the voice does not, the system may send spoken voices to a different output. On a Mac, check System Settings, Sound, Sound Effects, "Play sound effects through". I am not certain this is the cause, so treat it as something to try.</li><li>Try another browser. Safari, Chrome and Firefox route speech differently.</li></ol>
@@ -703,10 +716,10 @@ function vStart(){
   <div class="card"><h3>4. Pick your track</h3><p class="small">In <a href="#backup">Backup and handoff</a>, settings, choose Beginner or Heritage learner (you speak or understand Arabic but read and write little).</p></div>
   <div class="card"><h3>5. First session</h3><ol class="small"><li>Take the foundations check on the Today page, cold, with no studying first. Guessing is fine.</li><li>Open <a href="#alphabet">Alphabet lab</a>. Learn 3 letters and write each one.</li><li>Open <a href="#review">Review cards</a> and do what is due.</li><li>Log your day on Today. A suggested full day is ${DAY_MIN} minutes in five blocks (${ROUTINE.map(r=>r.n+' '+r.min).join(', ')}). On your first day, the first two blocks are enough.</li></ol></div>
   <div class="card"><h3>6. Every week</h3><p class="small">Open Backup and handoff, press Copy, and paste the text into Notes or a message to yourself. That text is your real backup. Paste it into Import to restore it on another device.</p></div>
-  <div class="card"><h3>7. Optional tutor</h3><p class="small">A human tutor, a native-speaking relative or any AI assistant can teach alongside this portal. Copy the handoff packet from Backup and handoff and paste it at the start of a session so the tutor knows where you are. To get an AI tutor, go to chatgpt.com, claude.ai or gemini.google.com (or install the app from your app store), create a free account, and start a chat. Free plans may have daily limits and age rules, so check the terms, especially for under-18s. You do not need any of them to use this portal. For pronunciation, a real speaker beats any device voice.</p></div>
+  <div class="card"><h3>7. Optional tutor</h3><p class="small">A human tutor, a native-speaking relative or any AI assistant can teach alongside Open Ilm. Copy the handoff packet from Backup and handoff and paste it at the start of a session so the tutor knows where you are. To get an AI tutor, go to chatgpt.com, claude.ai or gemini.google.com (or install the app from your app store), create a free account, and start a chat. Free plans may have daily limits and age rules, so check the terms, especially for under-18s. You do not need any of them to use Open Ilm. For pronunciation, a real speaker beats any device voice.</p></div>
 
   <div class="card"><h3>Good to know</h3><p class="small">Nothing you type leaves your browser. This is a study aid, not a religious authority. Check Quran text and rulings with qualified people. See <a href="#about">About and license</a>.</p></div></div>
-  <details class="qc" style="margin-top:16px"><summary>Show the printable quick card</summary><figure class="flow" style="max-width:none"><img src="quick-card.png" alt="Ilm Portal quick card: getting started, the daily 35-minute lesson, the weekly backup, how to add an optional AI tutor, and an English and Arabic summary. The same steps are written out below." style="width:100%;height:auto;border-radius:12px"><figcaption class="small muted">The quick card. <a href="quick-card.png" download="ilm-portal-quick-card.png">Download the image</a> to text or print it.</figcaption></figure></details>`;
+  <details class="qc" style="margin-top:16px"><summary>Show the printable quick card</summary><figure class="flow" style="max-width:none"><img src="quick-card.png" alt="Open Ilm quick card: getting started, the daily 35-minute lesson, the weekly backup, how to add an optional AI tutor, and an English and Arabic summary. The same steps are written out below." style="width:100%;height:auto;border-radius:12px"><figcaption class="small muted">The quick card. <a href="quick-card.png" download="open-ilm-quick-card.png">Download the image</a> to text or print it.</figcaption></figure></details>`;
 }
 function qStop(){SP.n++;SP.key=null;try{speechSynthesis.cancel()}catch(e){};const c=$('#qcard');if(c){c.classList.remove('following');c.querySelectorAll('.word').forEach(w=>w.classList.remove('now','said'))};const b=$('#qplay');if(b){b.textContent='▶ Follow along';b.classList.remove('on')}}
 function qPlay(){
@@ -830,7 +843,7 @@ const A={
   'tm-toggle':()=>{const T=UI.timer;if(T.run){T.left=Math.max(0,Math.round((T.endAt-Date.now())/1000));T.run=false;clearInterval(T.id);const e=$('#tmv');if(e)e.textContent=tmFmt()}else{T.run=true;T.endAt=Date.now()+T.left*1000;T.id=setInterval(()=>{T.left=Math.max(0,Math.round((T.endAt-Date.now())/1000));const e=$('#tmv');if(e)e.textContent=tmFmt();if(T.left<=0){T.run=false;clearInterval(T.id);toast('Time is up. Log your session.');render(true)}},500)}const b=$('#tmb');if(b)b.textContent=T.run?'Pause':'Start'},
   'log-save':()=>{const L=dayLog(),iv=(id,hi)=>{const v=$(id).value.trim();return v===''?0:cint(v,0,hi,0)};L.portal=iv('#lg-portal',1440);L.tutor=iv('#lg-tutor',1440);const les=$('#lg-les').value.trim();if(les==='')delete L.lesson;else L.lesson=cint(les,0,1e5,0);L.conf={islam:+$('#lg-islam').value,script:+$('#lg-script').value,speak:+$('#lg-speak').value};L.note=$('#lg-note').value.slice(0,400);save();toast('Saved to this browser. Export weekly.');render(true)},
   'side-toggle':()=>{try{localStorage.setItem('ilm-side',sideOn()?'0':'1')}catch(e){}applySide()},
-  'share-site':async()=>{const d={title:'Ilm Portal',text:SHARE_TEXT,url:SITE_URL};try{if(navigator.share){await navigator.share(d);return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TEXT+' '+SITE_URL);toast('Link copied. Paste it into a message.')}catch(e){toast('Copy blocked. Select the link above and copy it.')}},
+  'share-site':async()=>{const d={title:'Open Ilm',text:SHARE_TEXT,url:SITE_URL};try{if(navigator.share){await navigator.share(d);return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(SHARE_TEXT+' '+SITE_URL);toast('Link copied. Paste it into a message.')}catch(e){toast('Copy blocked. Select the link above and copy it.')}},
   'copy-link':async()=>{try{await navigator.clipboard.writeText(SITE_URL);toast('Link copied.')}catch(e){toast('Copy blocked. Select the link above and copy it.')}},
   speak:b=>speak(b.dataset.t),
   'speak-row':b=>speak(b.dataset.t),
@@ -876,7 +889,7 @@ const A={
   'j-del':b=>{S.journal.splice(+b.dataset.i,1);save();render(true)},
   'exp-copy':async()=>{const ok=await copyText(JSON.stringify(exportObj()));if(ok)markExported()},
   'exp-select':()=>{const x=$('#exp');if(x){x.focus();x.select();x.setSelectionRange(0,x.value.length)}},
-  'exp-dl':async()=>{const name='ilm-portal-'+today()+'.json',data=JSON.stringify(exportObj(),null,1);try{if(UI.dl)await UI.dl.save({filename:name,data});else blobDownload(name,data);markExported();toast('Download started. Look in your Downloads folder, or the Files app on iPhone.')}catch(e){toast('The download did not start. Use Copy instead.')}},
+  'exp-dl':async()=>{const name='open-ilm-'+today()+'.json',data=JSON.stringify(exportObj(),null,1);try{if(UI.dl)await UI.dl.save({filename:name,data});else blobDownload(name,data);markExported();toast('Download started. Look in your Downloads folder, or the Files app on iPhone.')}catch(e){toast('The download did not start. Use Copy instead.')}},
   'imp-replace':()=>doImport(false),
   'imp-merge':()=>doImport(true),
   'prev-restore':()=>{const p=readPrevious();if(!p){toast('No recovery copy found.');return}if(!confirm('Restore the recovery copy from '+niceStamp(p.at)+'? Your current progress is kept as a new recovery copy, so you can switch back.'))return;let n;try{n=normalize(p.data,false)}catch(e){toast('The recovery copy cannot be read.');return}keepPrevious('before restoring the earlier copy');S=n.state;S.dirty=Math.max(1,S.dirty);persist();toast('Recovery copy restored.');render()},
@@ -897,7 +910,7 @@ function revRate(q){
 function doImport(merge){
   const raw=$('#imp').value;
   if(!raw.trim()){impMsg('Paste an export first.',false);return}
-  if(raw.length>4e6){impMsg('That text is too large to be an Ilm Portal export. Nothing was changed.',false);return}
+  if(raw.length>4e6){impMsg('That text is too large to be an Open Ilm export. Nothing was changed.',false);return}
   let d;try{d=JSON.parse(raw)}catch(e){impMsg('That is not valid JSON. Paste the whole export. Nothing was changed.',false);return}
   let n;try{n=normalize(d,true)}catch(e){impMsg(e.message+' Nothing was changed.',false);return}
   const kept=keepPrevious(merge?'before a merge':'before a replace');

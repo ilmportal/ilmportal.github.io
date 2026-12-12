@@ -1,9 +1,9 @@
-/* Ilm Portal service worker.
-   Purpose: let the portal open offline after the first visit.
+/* Open Ilm service worker.
+   Purpose: let the app open offline after the first visit.
    Strategy: network first (so a new version is picked up as soon as there is a connection), with a 4-second timeout, then the cached copy.
    Only same-origin GET requests that succeed are cached. Version the cache with the app version so old caches are removed on activate.
    Keep V in step with APP_VERSION in data.js (tests/regression.js checks this). */
-const V='ilm-2026.12.12-d';
+const V='ilm-2026.12.12-e';
 const FILES=['./','index.html','style.css','fonts.css','data.js','app.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','quick-card.png','invitation-card.png']
   .concat(Array.from({length:14},(_,i)=>'fonts/f'+String(i+1).padStart(2,'0')+'.woff2'));
 self.addEventListener('install',e=>{
