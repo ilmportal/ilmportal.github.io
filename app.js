@@ -263,8 +263,8 @@ function vReview(){
   <div class="card"><p class="small">Add one card, or paste several lines in the form <span class="mono">Arabic | transliteration | English | register</span>.</p>
    <textarea id="bulk" placeholder="Arabic | transliteration | English | register (for example Levantine or Yemeni, verify)"></textarea>
    <div class="row" style="margin-top:8px"><button class="btn pri" data-a="card-bulk">Add cards</button></div></div>
-  <h2>Deck (${dk.length})</h2><div class="card scroll"><table><tr><th>Arabic</th><th>Say</th><th>Meaning</th><th>Register</th><th>State</th><th></th></tr>
-  ${dk.map(c=>{const s=S.cards[c.id];return `<tr><td class="ar md" lang="ar">${esc(c.ar)}</td><td>${esc(c.tr)}</td><td>${esc(c.en.length>60?c.en.slice(0,57)+'…':c.en)}</td><td class="small">${esc(c.reg)}</td><td class="small">${s?(s.int>=21?'mature':'learning')+' · due '+(s.due<=today()?'now':niceDate(s.due)):'new'}</td><td>${S.custom.find(x=>x.id===c.id)?`<button class="btn sm" data-a="card-del" data-id="${c.id}">Remove</button>`:''}</td></tr>`}).join('')}</table></div>`;
+  <h2>Deck (${dk.length})</h2><div class="card scroll"><table><tr><th>Arabic</th><th>Say</th><th>Meaning</th><th class="hide-m">Register</th><th>State</th><th></th></tr>
+  ${dk.map(c=>{const s=S.cards[c.id];return `<tr><td class="ar md" lang="ar">${esc(c.ar)}</td><td>${esc(c.tr)}</td><td>${esc(c.en.length>60?c.en.slice(0,57)+'…':c.en)}</td><td class="small hide-m">${esc(c.reg)}</td><td class="small">${s?(s.int>=21?'mature':'learning')+' · due '+(s.due<=today()?'now':niceDate(s.due)):'new'}</td><td>${S.custom.find(x=>x.id===c.id)?`<button class="btn sm" data-a="card-del" data-id="${c.id}">Remove</button>`:''}</td></tr>`}).join('')}</table></div>`;
 }
 
 function genLetterQs(){
