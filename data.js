@@ -1,6 +1,6 @@
 /* Content for Ilm Portal. Everything here was written by Claude in Dec 2026 from its own knowledge,
    except local-institution details, which came from public web listings and are flagged "verify". */
-const APP_VERSION='2026.12.12-c';
+const APP_VERSION='2026.12.12-d';
 const SCHEMA=2;
 /* Permanent card ids. Letters use "l-name", words use "vNNN". An id is never reused or renumbered.
    To add a word, append it with the next free number. To remove one, delete the entry and list its id in RETIRED_IDS.
@@ -499,6 +499,7 @@ const CHARTER={
 };
 /* Dated log of changes to content and wording. Newest first. Shown on the About page. */
 const CORRECTIONS=[
+  {d:'12 Dec 2026',v:'2026.12.12-d',t:'Phone layout: the Arabic mark in the page header was cut off by the header border (reported on an iPhone). It now shows in full, in light and dark mode.'},
  {d:'12 Dec 2026',v:'2026.12.12-c',t:'Added the purpose statement and guiding principles (About and Home). Study-plan labels now say "Plan day" and "suggested" so they read as a guide, not a deadline.'},
  {d:'12 Dec 2026',v:'2026.12.12-b',t:'Alphabet lab: choosing a letter now brings its lesson into view on laptop screens as well as phones.'},
  {d:'12 Dec 2026',v:'2026.12.12-a',t:'Timeline: added the c. 552 Murayghān inscription event and the 1924 abolition of the caliphate, each with a reference, and reworded the Ottoman 1922 and 1924 entries. Quran: the Arabic of the six surahs was compared by machine with Quran.com and matched; the page now says that the glosses and transliteration are AI-written. Several transliterations were corrected for assimilation (for example an-naffāthāti, bil-ḥaqqi). These need a human check.'}

@@ -772,6 +772,40 @@ async function main() {
     noPageErrors(page, 'charter'); await page.context().close();
   });
 
+  await test('X17 phone header: the Arabic brand mark is never cut off by the header border', async () => {
+    // Measures the real drawn ink (screenshot pixels), not just box sizes: the lam's tail runs below the line box,
+    // and an overflow clip on the header once sliced it off flush with the border (reported on an iPhone).
+    const reader = await newPage({ viewport: { width: 400, height: 400 } });
+    for (const w of [360, 390, 430, 600, 820]) for (const scheme of ['light', 'dark']) {
+      const ctx = await browser.newContext({ viewport: { width: w, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, colorScheme: scheme, serviceWorkers: 'block' });
+      const page = await ctx.newPage(); page.errs = []; page.on('pageerror', e => page.errs.push(String(e.message || e)));
+      await page.goto(BASE + 'index.html#home'); await page.waitForSelector('.brand-ar'); await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(150);
+      const m = await page.evaluate(() => { const s = document.querySelector('.side'), a = document.querySelector('.brand-ar'), sr = s.getBoundingClientRect(), ar = a.getBoundingClientRect(), cs = getComputedStyle(s);
+        const bg = getComputedStyle(document.body).backgroundColor; return { sideBottom: sr.bottom, border: parseFloat(cs.borderBottomWidth), x0: ar.left, x1: ar.right, ov: cs.overflowY, scrollH: s.scrollHeight, clientH: s.clientHeight, rub: getComputedStyle(a).color, bg, font: getComputedStyle(a).fontFamily, size: getComputedStyle(a).fontSize }; });
+      const where = w + 'px ' + scheme;
+      assert(/Amiri|Scheherazade|Noto|serif|Arab/i.test(m.font), 'unexpected font for the mark at ' + where + ': ' + m.font);
+      assert(m.ov === 'visible', 'the phone header clips its contents (overflow-y is ' + m.ov + ') at ' + where);
+      assert(m.scrollH <= m.clientH + 1, 'the phone header scrolls internally (' + m.scrollH + ' > ' + m.clientH + ') at ' + where);
+      const png = await page.screenshot({ clip: { x: 0, y: 0, width: w, height: Math.ceil(m.sideBottom) + 8 } }); // stop short of the page title below, which is drawn in the same red
+      const ink = await reader.evaluate(async ({ b64, m, w }) => {
+        const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
+        const k = img.width / w, c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+        const num = s => s.match(/[\d.]+/g).slice(0, 3).map(Number); const rub = num(m.rub), bg = num(m.bg);
+        const d = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]), full = d(rub, bg);
+        const x0 = Math.max(0, Math.floor((m.x0 - 4) * k)), x1 = Math.min(img.width, Math.ceil((m.x1 + 4) * k)), data = g.getImageData(x0, 0, x1 - x0, img.height).data;
+        let top = -1, bottom = -1;
+        for (let y = 0; y < img.height; y++) { let hit = false; for (let x = 0; x < x1 - x0; x++) { const i = (y * (x1 - x0) + x) * 4; if (data[i + 3] && d([data[i], data[i + 1], data[i + 2]], rub) < 0.55 * full) { hit = true; break; } } if (hit) { if (top < 0) top = y; bottom = y; } }
+        return { top: top / k, bottom: (bottom + 1) / k };
+      }, { b64: png.toString('base64'), m, w });
+      assert(ink.top >= 0 && ink.bottom > 20, 'no Arabic mark was drawn at ' + where + ' (ink ' + JSON.stringify(ink) + ')');
+      assert(ink.top >= 2, 'the Arabic mark sits against the top edge of the page at ' + where + ' (ink top ' + ink.top.toFixed(1) + 'px)');
+      const borderTop = m.sideBottom - m.border;
+      assert(ink.bottom <= borderTop - 1, 'the Arabic mark runs into the header border at ' + where + ': ink ends at ' + ink.bottom.toFixed(1) + 'px, border starts at ' + borderTop.toFixed(1) + 'px');
+      assert.deepStrictEqual(page.errs, [], 'JS errors at ' + where); await ctx.close();
+    }
+    await reader.context().close();
+  });
+
   await browser.close(); srv.close();
   const pass = results.filter(r => r.ok).length, fail = results.length - pass;
   console.log('\n' + pass + ' passed, ' + fail + ' failed, ' + results.length + ' total');
