@@ -17,7 +17,8 @@ let S, storageOK=true;
 const blank=()=>({v:1,start:today(),settings:{newPerDay:8,src:'both',skin:'manuscript',track:'beginner'},log:{},cards:{},newCount:{},quiz:[],cando:{},imm:{},journal:[],lessons:[],letters:{},custom:[],lastExport:null,dirty:0,texts:{notes:{},custom:[],qa:{}}});
 function load(){try{const r=localStorage.getItem(KEY);if(r){S=Object.assign(blank(),JSON.parse(r));S.settings=Object.assign(blank().settings,S.settings);S.texts=S.texts||{notes:{},custom:[]};S.texts.qa=S.texts.qa||{};return}}catch(e){storageOK=false}S=blank()}
 function save(){S.dirty=(S.dirty||0)+1;try{localStorage.setItem(KEY,JSON.stringify(S));storageOK=true}catch(e){storageOK=false}badge()}
-function badge(){const b=$('#savebadge');if(!b)return;const sk=S.settings.skin||'manuscript';b.innerHTML='<div class="skins" role="group" aria-label="Colour theme">'+[['manuscript','Classic'],['yemen','Yemen'],['islam','Islam']].map(x=>`<button data-a="skin" data-k="${x[0]}" class="${sk===x[0]?'on':''}">${x[1]}</button>`).join('')+'</div>'+(storageOK?'Saved in this browser only.':'<b>Browser storage unavailable.</b>')+'<br>'+(S.dirty?S.dirty+' change'+(S.dirty>1?'s':'')+' since last export. ':'')+'<a href="#backup">Export a backup</a>.'}
+const SKINS=[["manuscript", "Classic", ["#E8ECE9", "#A32E1C", "#23495C"]], ["yemen", "Yemen", ["#ECEDEB", "#B01E2B", "#2B3A42"]], ["islam", "Islam", ["#E8EEEA", "#1E6A4B", "#8C6A12"]], ["egypt", "Egypt", ["#F0ECE0", "#0B6B73", "#8A5A00"]], ["lebanon", "Lebanon", ["#F3F2EC", "#2B6A3C", "#A3262D"]], ["iraq", "Iraq", ["#ECEFF3", "#1D4F91", "#8F6A10"]], ["levant", "Levant", ["#EFEEE5", "#5C6B14", "#9C4326"]]];
+function badge(){const b=$('#savebadge');if(!b)return;const sk=S.settings.skin||'manuscript';b.innerHTML='<label class="skin-sel">Theme<select data-ch="skin" aria-label="Colour theme">'+SKINS.map(x=>`<option value="${x[0]}" ${sk===x[0]?'selected':''}>${x[1]}</option>`).join('')+'</select></label>'+(storageOK?'Saved in this browser only.':'<b>Browser storage unavailable.</b>')+'<br>'+(S.dirty?S.dirty+' change'+(S.dirty>1?'s':'')+' since last export. ':'')+'<a href="#backup">Export a backup</a>.'}
 const dayNum=()=>Math.floor((parse(today())-parse(S.start))/864e5)+1;
 const monthIdx=()=>Math.max(0,Math.min(11,Math.floor((dayNum()-1)/30.42)));
 const dayLog=(d=today())=>S.log[d]||(S.log[d]={chat:0,portal:0,rev:0});
@@ -342,7 +343,7 @@ function vTimeline(){
   const sel=T.sel!=null?EVENTS[T.sel]:null;
   return `<p class="eyebrow">Timeline</p><h1>Islamic history, with confidence levels</h1><p class="lede">Dots are to scale within the chosen period. Each event carries an evidence tag so you can see where the record is solid and where it rests on tradition.</p>${legend()}
   <div class="tabs">${ERAS.map((e,i)=>`<button class="btn sm ${T.era===i?'on':''}" data-a="tl-era" data-i="${i}">${e[2]}</button>`).join('')}</div>
-  <div class="tabs">${['All',...CATS].map(c=>`<button class="btn sm ${T.cat===c?'on':''}" data-a="tl-cat" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+  <div class="tabs">${['All',...CATS].map(c=>{const n=EVENTS.filter(e=>e[0]>=a&&e[0]<=b&&(c==='All'||e[3]===c)).length,off=!n&&c!=='All';return `<button class="btn sm ${T.cat===c?'on':''}${off?' dim':''}" data-a="tl-cat" data-c="${esc(c)}" ${off?'disabled aria-disabled="true" title="No events in this period"':''}>${esc(c)} <span class="n">${n}</span></button>`}).join('')}</div>
   <div class="tl-strip">${evs.map(x=>`<button style="left:${pos(x.e[0])}%" class="${T.sel===x.i?'sel':''}" data-a="tl-sel" data-i="${x.i}" aria-label="${esc(x.e[1]+' '+x.e[2])}"></button>`).join('')}${ticks.map((y,i)=>`<span style="left:${2+i*24}%">${y}</span>`).join('')}</div>
   ${sel?`<div class="card rub" style="margin:26px 0 12px"><div class="eyebrow">${esc(sel[1])} CE · ${esc(sel[3])}</div><h3 style="font-size:20px;font-family:var(--disp);font-weight:400">${esc(sel[2])}</h3>${tag(sel[4])} <p class="small" style="margin-top:6px">${esc(sel[5])}</p></div>`:'<div style="height:26px"></div>'}
   ${evs.length?evs.map(x=>`<button class="ev ${T.sel===x.i?'sel':''}" data-a="tl-sel" data-i="${x.i}"><div class="y">${esc(x.e[1])}</div><div><b>${esc(x.e[2])}</b> ${tag(x.e[4])}<div class="small muted">${esc(x.e[3])}</div></div></button>`).join(''):'<p class="muted">No events in this filter.</p>'}`;
@@ -497,7 +498,7 @@ function vVoice(){
   ${vs.length?`<div class="stack">${vs.map(v=>`<div class="card"><div class="row" style="justify-content:space-between"><div><b>${esc(v.name)}</b> <span class="muted small">${esc(v.lang)}${v.localService?' · on device':' · online'}</span>${cur&&cur.voiceURI===v.voiceURI?' <span class="tag t-D">In use</span>':''}</div><div class="row"><button class="btn sm" data-a="voice-prev" data-u="${esc(v.voiceURI)}">Preview</button><button class="btn sm pri" data-a="voice-use" data-u="${esc(v.voiceURI)}">Use this voice</button></div></div></div>`).join('')}</div>`
   :`<div class="card rub"><p class="small"><b>No Arabic voice was found.</b> The list may still be loading, so wait a moment and reload. On a Mac you can add one in System Settings, Accessibility, Spoken Content, System Voice, Manage Voices (look for Arabic). On iPhone: Settings, Accessibility, Spoken Content, Voices, Arabic. Voice names and menus vary by system version.</p><button class="btn sm" data-a="refresh">Check again</button></div>`}
   <div class="card" style="margin-top:12px"><h3>Speed</h3><div class="row"><label for="spd" style="margin:0">Speech speed</label><select id="spd" data-ch="rate">${[[.55,'Very slow'],[.75,'Slow (default)'],[.9,'Natural'],[1,'Fast']].map(([r,l])=>`<option value="${r}" ${Math.abs(rate-r)<.01?'selected':''}>${l}</option>`).join('')}</select><button class="btn sm" data-a="voice-prev" data-u="">Preview</button></div><p class="small muted">Preview says: ${esc(sample)} (marḥaban, kayfa ḥāluk? "Hello, how are you?")</p></div>
-  <h2>Appearance</h2><div class="card"><p class="small">Colour theme for the whole portal.</p><div class="row">${[['manuscript','Classic'],['yemen','Yemen'],['islam','Islam']].map(x=>`<button class="btn sm ${(S.settings.skin||'manuscript')===x[0]?'on':''}" data-a="skin" data-k="${x[0]}">${x[1]}</button>`).join('')}</div></div>
+  <h2>Appearance</h2><div class="card"><p class="small">Colour theme for the whole portal. Themes change colours only; the content is the same.</p><div class="swatches">${SKINS.map(x=>`<button class="swb ${(S.settings.skin||'manuscript')===x[0]?'on':''}" data-a="skin" data-k="${x[0]}" aria-pressed="${(S.settings.skin||'manuscript')===x[0]}"><span class="dots" aria-hidden="true">${x[2].map(c=>`<i style="background:${c}"></i>`).join('')}</span>${x[1]}</button>`).join('')}</div></div>
   <h2>Headphones and Bluetooth</h2>
   <div class="card"><p class="small">A web page cannot choose where spoken voices play. The browser hands them to the operating system, so they go wherever the system sends them. If the voice comes out of the laptop speaker while your headphones are connected, try these in order:</p>
   <ol class="small"><li>Connect the headphones, then choose them in System Settings, Sound, Output (Mac) or in the device's audio menu.</li><li>Press the test tone below. If the beep reaches your headphones but the voice does not, the system may send spoken voices to a different output. On a Mac, check System Settings, Sound, Sound Effects, "Play sound effects through". I am not certain this is the cause, so treat it as something to try.</li><li>Try another browser. Safari, Chrome and Firefox route speech differently.</li></ol>
@@ -702,7 +703,7 @@ const A={
   'tx-add':()=>{const ar=$('#nt-ar').value.trim();if(!ar){toast('Add the Arabic first.');return}S.texts.custom.push({id:'x'+Date.now().toString(36),who:($('#nt-who').value||'Speaker').slice(0,40),ar:ar.slice(0,300),en:$('#nt-en').value.trim().slice(0,300)||'Not provided.',w:[],read:'Added by you. Ask a native speaker.',q:'What does this mean, and how do you say it?'});save();render(true)},
   'tx-del':b=>{S.texts.custom=S.texts.custom.filter(t=>t.id!==b.dataset.id);save();render(true)},
   'cmp-sel':b=>{UI.cmp=+b.dataset.i;render(true)},
-  'tl-era':b=>{UI.tl.era=+b.dataset.i;UI.tl.sel=null;render(true)},
+  'tl-era':b=>{UI.tl.era=+b.dataset.i;UI.tl.sel=null;const[a_,b_]=ERAS[UI.tl.era];if(UI.tl.cat!=='All'&&!EVENTS.some(e=>e[0]>=a_&&e[0]<=b_&&e[3]===UI.tl.cat))UI.tl.cat='All';render(true)},
   'tl-cat':b=>{UI.tl.cat=b.dataset.c;render(true)},
   'tl-sel':b=>{UI.tl.sel=+b.dataset.i;render(true)},
   'as-month':b=>{UI.month=+b.dataset.m;if(curView!=='assess')location.hash='assess';else render(true)},
@@ -753,6 +754,7 @@ function importReceipt(txt){
 }
 
 const CH={
+  skin:el=>{S.settings.skin=el.value;save();render(true)},
   qa:el=>{S.texts.qa[el.dataset.id]=el.value.slice(0,800);save()},
   txn:el=>{S.texts.notes[el.dataset.id]=el.value.slice(0,600);save()},
   np:el=>{S.settings.newPerDay=+el.value;save();render(true)},

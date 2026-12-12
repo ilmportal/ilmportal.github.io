@@ -348,6 +348,10 @@ const SS_BRANCHES=[
 const CATS=['Prophet & Quran','Caliphate','Sunni–Shia','Law & texts','Thought','Yemen','Modern & local'];
 const EVENTS=[
  [570,'c. 570','Birth of Muhammad in Mecca','Prophet & Quran','T','The date comes from later Muslim biographies. No contemporary record fixes it. Historians use c. 570 as a convention.'],
+ [570,'c. 570','Abraha’s Yemen-based campaign: the “Year of the Elephant”','Yemen','T','Abraha, an Aksumite-backed ruler in Yemen, is known from South Arabian inscriptions. Later Muslim sources link him to an expedition against Mecca in this year, use it to date Muhammad’s birth, and read Quran 105 as alluding to it. The expedition itself rests on tradition, and its date is uncertain.'],
+ [630,'c. 630–632','Yemen accepts Islam; envoys including Muʿādh ibn Jabal sent to teach','Yemen','T','Later Muslim sources report that the governor Bādhān accepted Islam and that envoys including Muʿādh ibn Jabal and ʿAlī were sent to Yemen. Details and dates differ between accounts.'],
+ [728,'728','Ḥasan al-Baṣrī dies','Thought','D','A preacher and ascetic in Basra, remembered in both Sunni and Sufi tradition. His sermons on sincerity and moral accountability shaped early Muslim thought.'],
+ [748,'c. 748','Wāṣil ibn ʿAṭāʾ dies; origins of the Muʿtazila','Thought','X','Later sources say Wāṣil separated from the circle of al-Ḥasan al-Baṣrī and founded the Muʿtazila, a school that stressed reason and divine justice. Historians debate how early it formed as a distinct school.'],
  [610,'c. 610','First revelation','Prophet & Quran','B','Muslims believe the angel Jibrīl brought the first revelation in a cave on Mt Ḥirāʾ. Historians can study the accounts but cannot confirm the experience. The date is traditional.'],
  [622,'622','Hijra to Medina; Year 1 of the Hijri calendar','Prophet & Quran','D','Widely accepted date of Muhammad\'s move from Mecca to Medina. The calendar itself was fixed later, under ʿUmar.'],
  [632,'632','Muhammad dies; succession crisis','Sunni–Shia','D','The community chooses Abū Bakr at Saqīfa. Shia tradition holds ʿAlī had been designated at Ghadīr Khumm. Sunni tradition reads that event differently.'],
