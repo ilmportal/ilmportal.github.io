@@ -25,7 +25,7 @@ let toastT; function toast(m){const t=$('#toast');t.textContent=m;t.classList.ad
 const SP={key:null,n:0};
 const arVoices=()=>{try{return speechSynthesis.getVoices().filter(v=>v.lang&&/^ar/i.test(v.lang))}catch(e){return[]}};
 function pickVoice(){try{const vs=speechSynthesis.getVoices(),id=S.settings.voice;return vs.find(v=>v.voiceURI===id)||arVoices()[0]||null}catch(e){return null}}
-function spUI(){document.querySelectorAll('[data-a="speak"]').forEach(b=>{if(!b.dataset.lab)b.dataset.lab=b.textContent;const on=SP.key!==null&&b.dataset.t===SP.key;b.classList.toggle('on',on);b.textContent=on?'■ Stop':b.dataset.lab})}
+function spUI(){document.querySelectorAll('[data-a="speak"]').forEach(b=>{if(!b.dataset.lab)b.dataset.lab=b.textContent;const on=SP.key!==null&&b.dataset.t===SP.key;b.classList.toggle('on',on);b.textContent=on?'■ Stop':b.dataset.lab});document.querySelectorAll('[data-a="speak-row"]').forEach(r=>r.classList.toggle('speaking',SP.key!==null&&r.dataset.t===SP.key))}
 function spStop(){SP.n++;SP.key=null;try{speechSynthesis.cancel()}catch(e){}spUI()}
 function speak(t,voiceURI){try{
   if(SP.key===t&&!voiceURI){spStop();return}
@@ -114,7 +114,7 @@ function vHome(){
    :`<div class="card ind"><h3>${n<1?'Starts '+niceDate(S.start):'Day '+n+' · '+esc(road.m)}</h3><p class="small">${st.due?st.due+' card'+(st.due===1?'':'s')+' due for review.':'No cards due right now.'} About 35 minutes covers a full day.</p><div class="row"><a class="btn pri" href="#today">Open today</a><a class="btn" href="#review">Review cards</a></div></div>`;
   const gc=(h,t,d)=>`<a class="card gcard" href="${h}"><h3>${t}</h3><p class="small muted">${d}</p></a>`;
   return `<p class="eyebrow">Welcome</p><h1>Ilm Portal</h1>
-  <p class="lede">A calm place to study Arabic and Islamic studies, a little each day. Everything stays in your browser.</p>
+  <p class="lede">A calm place to study Arabic and Islamic teachings, a little each day. Your progress stays in this browser on this device, so it is your own personal Ilm Portal.</p>
   ${hero}
   <h2>Where things are</h2>
   <div class="grid w2">
@@ -263,8 +263,8 @@ function vReview(){
   <div class="card"><p class="small">Add one card, or paste several lines in the form <span class="mono">Arabic | transliteration | English | register</span>.</p>
    <textarea id="bulk" placeholder="Arabic | transliteration | English | register (for example Levantine or Yemeni, verify)"></textarea>
    <div class="row" style="margin-top:8px"><button class="btn pri" data-a="card-bulk">Add cards</button></div></div>
-  <h2>Deck (${dk.length})</h2><div class="card scroll"><table><tr><th>Arabic</th><th>Say</th><th>Meaning</th><th class="hide-m">Register</th><th>State</th><th></th></tr>
-  ${dk.map(c=>{const s=S.cards[c.id];return `<tr><td class="ar md" lang="ar">${esc(c.ar)}</td><td>${esc(c.tr)}</td><td>${esc(c.en.length>60?c.en.slice(0,57)+'…':c.en)}</td><td class="small hide-m">${esc(c.reg)}</td><td class="small">${s?(s.int>=21?'mature':'learning')+' · due '+(s.due<=today()?'now':niceDate(s.due)):'new'}</td><td>${S.custom.find(x=>x.id===c.id)?`<button class="btn sm" data-a="card-del" data-id="${c.id}">Remove</button>`:''}</td></tr>`}).join('')}</table></div>`;
+  <h2>Deck (${dk.length})</h2><p class="small muted" style="margin:-4px 0 10px">Tap any row to hear it. Tap again to stop. Device voices are a rough guide, so confirm with a native speaker.</p><div class="card scroll"><table><tr><th>Arabic</th><th>Say</th><th>Meaning</th><th class="hide-m">Register</th><th>State</th><th></th></tr>
+  ${dk.map(c=>{const s=S.cards[c.id];return `<tr data-a="speak-row" data-t="${esc(c.ar)}" class="tapr"><td class="ar md" lang="ar"><button class="tbtn" aria-label="Hear ${esc(c.tr)}">${esc(c.ar)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12"/></svg></button></td><td>${esc(c.tr)}</td><td>${esc(c.en.length>60?c.en.slice(0,57)+'…':c.en)}</td><td class="small hide-m">${esc(c.reg)}</td><td class="small">${s?(s.int>=21?'mature':'learning')+' · due '+(s.due<=today()?'now':niceDate(s.due)):'new'}</td><td>${S.custom.find(x=>x.id===c.id)?`<button class="btn sm" data-a="card-del" data-id="${c.id}">Remove</button>`:''}</td></tr>`}).join('')}</table></div>`;
 }
 
 function genLetterQs(){
@@ -644,6 +644,7 @@ const A={
   'tm-toggle':()=>{const T=UI.timer;if(T.run){T.run=false;clearInterval(T.id)}else{T.run=true;T.id=setInterval(()=>{T.left--;const e=$('#tmv');if(e)e.textContent=tmFmt();if(T.left<=0){T.run=false;clearInterval(T.id);T.left=0;toast('Time is up. Log your session.');render(true)}},1000)}const b=$('#tmb');if(b)b.textContent=T.run?'Pause':'Start'},
   'log-save':()=>{const L=dayLog();L.chat=+$('#lg-chat').value||0;L.portal=+$('#lg-portal').value||0;L.lesson=+$('#lg-les').value||0;L.conf={islam:+$('#lg-islam').value,script:+$('#lg-script').value,speak:+$('#lg-speak').value};L.note=$('#lg-note').value.slice(0,400);save();toast('Saved to this browser. Export weekly.');render(true)},
   speak:b=>speak(b.dataset.t),
+  'speak-row':b=>speak(b.dataset.t),
   'voice-use':b=>{S.settings.voice=b.dataset.u;S.settings.voiceSet=true;save();toast('Voice saved.');render(true);speak('مَرْحَبًا',b.dataset.u)},
   'voice-prev':b=>speak('مَرْحَبًا، كَيْفَ حَالُك؟',b.dataset.u||pickVoice()&&pickVoice().voiceURI||''),
   tone:()=>{try{const C=new(window.AudioContext||window.webkitAudioContext)(),o=C.createOscillator(),g=C.createGain();o.frequency.value=440;g.gain.value=.08;o.connect(g);g.connect(C.destination);o.start();o.stop(C.currentTime+.6)}catch(e){toast('Audio test is not available here.')}},
