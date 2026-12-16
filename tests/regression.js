@@ -55,7 +55,7 @@ async function importText(page, text, mode) {
   await page.waitForTimeout(100);
   return { msg: (await page.textContent('#impmsg')) || '', cls: (await page.getAttribute('#impmsg', 'class')) || '' };
 }
-const ALL_VIEWS = ['home', 'today', 'roadmap', 'alphabet', 'review', 'quiz', 'quran', 'compare', 'timeline', 'sunnishia', 'dearborn', 'journal', 'assess', 'sources', 'backup', 'voice', 'about', 'start', 'trace', 'texts', 'practice', 'library', 'plan', 'settings'];
+const ALL_VIEWS = ['home', 'today', 'roadmap', 'alphabet', 'review', 'quiz', 'quran', 'compare', 'timeline', 'sunnishia', 'dearborn', 'journal', 'assess', 'sources', 'backup', 'voice', 'about', 'start', 'trace', 'texts', 'practice', 'library', 'plan', 'settings', 'check', 'stories'];
 
 /* A valid saved state with something in every persistent collection. */
 function rich() {
@@ -879,6 +879,147 @@ async function main() {
     for (const f of ['quick-card.png', 'invitation-card.png']) assert.strictEqual(png(f)[0], 2200, f + ' is not the expected width');
     const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8'); assert(/^# Open Ilm/m.test(readme) && readme.includes(T.tag) && readme.includes(T.alt), 'README does not carry the new name and taglines');
     noPageErrors(page, 'brand'); await page.context().close();
+  });
+
+
+  await test('X19 speaker check: reachable, answers kept apart from learner data, the message round-trips, nothing is sent automatically', async () => {
+    const { parse } = require(path.join(ROOT, 'tools', 'parse-check.js'));
+    const init = `window.__shared=[];window.__copied=null;window.__shareMode='ok';
+      Object.defineProperty(navigator,'share',{configurable:true,get(){return window.__shareMode==='none'?undefined:async d=>{if(window.__shareMode==='abort'){const e=new Error('x');e.name='AbortError';throw e}window.__shared.push(d)}}});
+      Object.defineProperty(navigator,'clipboard',{value:{writeText:t=>{window.__copied=t;return Promise.resolve()}},configurable:true});
+      window.speechSynthesis.getVoices=()=>[];window.speechSynthesis.speak=u=>{(window.__said=window.__said||[]).push(u.text)};`;
+    const page = await newPage({ state: rich(), init, viewport: { width: 390, height: 844 } });
+    const learnerBefore = await getRaw(page);
+    const noOverflow = async where => { const o = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth })); assert(o.sw <= o.iw + 1, 'sideways scrolling on ' + where + ' (' + o.sw + ' > ' + o.iw + ')'); };
+    const total = await page.evaluate(() => VOCAB.filter(v => !RETIRED_IDS.includes(v[5])).length);
+    const lbl = () => page.textContent('#main .eyebrow');
+    // the order words are offered in: words marked verify first, then the rest in deck order (new vocabulary changes this, so it is read from the app)
+    const order = await page.evaluate(() => { const a = VOCAB.filter(v => !RETIRED_IDS.includes(v[5])); return [...a.filter(v => /verify/i.test(v[3])), ...a.filter(v => !/verify/i.test(v[3]))].map(v => v[5]); });
+    // 1 reachable from Settings and by link; says what it is and what it does not do
+    await go(page, 'settings'); assert(/Check with a speaker/.test(await mainText(page)), 'not listed under Settings');
+    await go(page, 'check'); const intro = await mainText(page);
+    assert(/no native speaker has checked it yet/i.test(intro) && /Your answers stay on this phone until you press Send/.test(intro) && /not religious content/.test(intro), 'intro does not say what this is');
+    await noOverflow('intro');
+    // 2 the words most in need of a native speaker come first
+    await page.click('[data-a=chk-begin]');
+    assert(/Word 1 of 10/i.test(await lbl()), 'round is not ten words');
+    const first = await page.evaluate(() => document.querySelector('#main [data-a=speak]').dataset.t); assert.strictEqual(first, await page.evaluate(() => VOCAB.find(v => v[5] === 'v049')[0]), 'a "verify" word should come first');
+    await page.click('#main [data-a=speak]'); assert.strictEqual((await page.evaluate(() => window.__said))[0], first, 'Hear it does not say the word');
+    for (const b of ['right', 'close', 'wrong']) { const h = (await (await page.$('[data-a=chk-ans][data-r=' + b + ']')).boundingBox()).height; assert(h >= 44, b + ' button is too small to tap (' + h + 'px)'); }
+    assert(!(await page.$('#chk-note')), 'the note box should only appear for Close or Wrong');
+    // 3 Close asks what it should be, and Next keeps the note
+    await page.click('[data-a=chk-ans][data-r=close]'); await page.fill('#chk-note', 'yisallimak'); await noOverflow('close'); await page.click('[data-a=chk-next]');
+    assert(/Word 2 of 10/.test(await lbl())); await page.click('[data-a=chk-ans][data-r=right]');          // v050 right, advances at once
+    assert(/Word 3 of 10/.test(await lbl()));
+    await page.click('[data-a=chk-ans][data-r=wrong]'); await page.fill('#chk-note', 'line one\nline two'); await page.click('[data-a=chk-next]');   // third word
+    await page.click('[data-a=chk-skip]');                                                                    // fourth word
+    assert(/Word 5 of 10/.test(await lbl()));
+    await page.click('[data-a=chk-back]'); await page.click('[data-a=chk-back]');                            // back to the third word
+    assert.strictEqual(await page.inputValue('#chk-note'), 'line one\nline two', 'Back lost the note'); assert.strictEqual(await page.getAttribute('[data-a=chk-ans][data-r=wrong]', 'aria-pressed'), 'true');
+    await page.click('[data-a=chk-stop]');
+    // 4 summary, credit and the exact message
+    let sum = await mainText(page); assert(new RegExp('You answered 4 of ' + total + ': 1 right, 1 close, 1 wrong, 1 skipped').test(sum), 'summary is wrong: ' + sum.slice(0, 200)); await noOverflow('summary');
+    await page.fill('#chk-dial', 'Yemeni, Ibb area'); await page.check('input[name=chk-credit][value=name]'); await page.fill('#chk-name', 'Sam');
+    const msg = await page.inputValue('#chk-msg'); const ver = await page.evaluate(() => APP_VERSION);
+    const p = parse(msg); assert.deepStrictEqual(p.unrecognised, [], 'the message has lines nothing can read: ' + p.unrecognised.join(' / ')); assert.deepStrictEqual(p.problems, [], p.problems.join('; '));
+    assert.strictEqual(p.version, ver); assert.strictEqual(p.speaks, 'Yemeni, Ibb area'); assert.deepStrictEqual(p.credit, { kind: 'name', name: 'Sam' }); assert.strictEqual(p.answered, 4);
+    assert.deepStrictEqual(p.items.map(i => [i.id, i.result, i.note]), [[order[0], 'close', 'yisallimak'], [order[1], 'right', ''], [order[2], 'wrong', 'line one line two'], [order[3], 'skip', '']]);
+    assert(p.items.every(i => /[؀-ۿ]/.test(i.ar)), 'each answer should carry the Arabic so the message stands alone');
+    // 5 only a button press sends anything; Send uses the share sheet, falls back to copying, and a cancelled share does nothing
+    assert.deepStrictEqual(await page.evaluate(() => [window.__shared.length, window.__copied]), [0, null], 'something was sent before Send was pressed');
+    await page.click('[data-a=chk-send]'); await page.waitForTimeout(60); let sh = await page.evaluate(() => window.__shared); assert.strictEqual(sh.length, 1); assert.strictEqual(sh[0].text, msg, 'shared text differs from the preview');
+    await page.evaluate(() => { window.__shareMode = 'abort'; }); await page.click('[data-a=chk-send]'); await page.waitForTimeout(60); assert.strictEqual(await page.evaluate(() => window.__copied), null, 'a cancelled share should not copy');
+    await page.evaluate(() => { window.__shareMode = 'none'; }); await page.click('[data-a=chk-send]'); await page.waitForTimeout(60); assert.strictEqual(await page.evaluate(() => window.__copied), msg, 'without a share sheet the message should be copied');
+    // 6 kept apart from learner progress and from the learner's backup
+    assert.strictEqual(await getRaw(page), learnerBefore, 'learner data changed during the check');
+    const stored = JSON.parse(await page.evaluate(() => localStorage.getItem('ilm-check-v1'))); assert.strictEqual(Object.keys(stored.ans).length, 4);
+    await go(page, 'backup'); const bk = await page.evaluate(() => [...document.querySelectorAll('#main textarea')].map(t => t.value).join('\n')); assert(!/yisallimak|ilm-check|line one/.test(bk), 'check answers leaked into the learner backup');
+    // 7 it remembers where you stopped
+    await page.reload(); await go(page, 'check'); assert(new RegExp('Continue \\(4 of ' + total + ' done\\)').test(await mainText(page))); await page.click('[data-a=chk-begin]');
+    assert.strictEqual(await page.evaluate(() => document.querySelector('#main [data-a=speak]').dataset.t), await page.evaluate(id => VOCAB.find(v => v[5] === id)[0], order[4]), 'Continue should offer the next unanswered word');
+    // 8 words from home
+    await page.click('[data-a=chk-stop]'); await page.click('[data-a=chk-homeopen]'); await noOverflow('home'); await page.fill('#chk-h-h1', 'قال'); await page.click('[data-a=chk-home-save]');
+    const p2 = parse(await page.inputValue('#chk-msg')); assert.deepStrictEqual(p2.unrecognised, []); assert.deepStrictEqual(p2.home, [{ id: 'h1', text: 'قال' }]);
+    // 9 a finished round offers the next ten; credit choices are honoured
+    await page.check('input[name=chk-credit][value=none]'); assert.deepStrictEqual(parse(await page.inputValue('#chk-msg')).credit, { kind: 'none', name: null });
+    await page.check('input[name=chk-credit][value=anon]'); assert.deepStrictEqual(parse(await page.inputValue('#chk-msg')).credit, { kind: 'anonymous', name: null });
+    assert(/Check 10 more words/.test(await mainText(page)));
+    // 10 start over clears it, and nothing left the device
+    await page.click('[data-a=chk-reset]'); assert.strictEqual(await page.evaluate(() => localStorage.getItem('ilm-check-v1')), null); assert(/\bStart\b/.test(await mainText(page)));
+    const origin = new URL(BASE).origin; const ext = page.reqs.filter(u => !u.startsWith(origin) && !/^(data|blob|about):/.test(u)); assert.deepStrictEqual(ext, [], 'external requests: ' + ext.join(', '));
+    // 11 a damaged saved check cannot break the page
+    await page.evaluate(() => localStorage.setItem('ilm-check-v1', '{"ans":{"v001":{"r":"<img src=x>"},"zzz":1,"v002":{"r":"right","note":' + JSON.stringify('x'.repeat(900)) + '}},"home":{"h9":"x"},"credit":"<b>"}'));
+    await page.reload(); await go(page, 'check'); await page.click('[data-a=chk-begin]'); await page.click('[data-a=chk-stop]'); const bad = parse(await page.inputValue('#chk-msg'));
+    assert.deepStrictEqual(bad.unrecognised, []); assert.deepStrictEqual(bad.items.map(i => i.id), ['v002']); assert(bad.items[0].note.length <= 300); assert.strictEqual(bad.credit.kind, 'anonymous');
+    noPageErrors(page, 'speaker check'); await page.context().close();
+  });
+
+  await test('X20 stories and sources: sorted by where each story comes from, honest tags, words speak, nothing sent, learner data untouched', async () => {
+    const init = `window.__said=[];window.speechSynthesis.getVoices=()=>[];window.speechSynthesis.speak=u=>{window.__said.push(u.text)};`;
+    const page = await newPage({ state: rich(), init, viewport: { width: 390, height: 844 } });
+    const learnerBefore = await getRaw(page);
+    const noOverflow = async where => { const o = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth })); assert(o.sw <= o.iw + 1, 'sideways scrolling on ' + where + ' (' + o.sw + ' > ' + o.iw + ')'); };
+    // 1 reachable from the Library page, says what it is
+    await go(page, 'library'); assert(/Stories and sources/.test(await mainText(page)), 'not listed under Library');
+    await go(page, 'stories'); const intro = await mainText(page);
+    assert(/Stories and where they come from/.test(intro) && /three-question test/i.test(intro) && /reasons for revelation/i.test(intro), 'intro missing');
+    assert(/not about whose version is right/i.test(intro), 'tone line missing');
+    assert(/Is there a surah and verse number/.test(intro) && /check the tag/i.test(intro), 'the three-question test is incomplete');
+    // 2 the data is sound
+    const d = await page.evaluate(() => ({
+      st: STORIES, voc: VOCAB.filter(v => /^v0(5[1-9]|60)$/.test(v[5])), v009: VOCAB.find(v => v[5] === 'v009'), tags: Object.keys(TAGS), quiz: QB.stories, ids: VOCAB.map(v => v[5])
+    }));
+    assert.strictEqual(d.st.length, 6, 'six stories expected');
+    assert.deepStrictEqual(d.st.map(s => s.id), ['elephant', 'crow', 'cow', 'spider', 'cave', 'birds']);
+    const hasArabic = s => /[؀-ۿ]/.test(s);
+    for (const s of d.st) {
+      assert(s.says.length && s.says.every(l => l.length > 10), s.id + ': says');
+      assert(s.verses.length && s.verses.every(v => /^\d+:\d+$/.test(v[0]) && +v[0].split(':')[0] === s.surah && hasArabic(v[1])), s.id + ': verse refs must match the surah and carry Arabic');
+      assert(s.words.length >= 2 && s.words.every(w => hasArabic(w[0]) && w[1] && w[2]), s.id + ': words');
+      assert(s.notes.length >= 3 && s.notes.every(n => d.tags.includes(n[0]) || 'LRK'.includes(n[0])), s.id + ': notes need a known tag');
+      assert(s.notes.some(n => d.tags.includes(n[0])), s.id + ': needs at least one evidence tag');
+      assert(/^AI-written\. Not yet checked/.test(s.rev), s.id + ': review status must say it is not checked');
+      assert(/not checked|Not checked/.test(s.occ) || /^None is needed/.test(s.occ), s.id + ': occasion of revelation line');
+      { const { rev, ...rest } = s; assert(!/\b(verified by|reviewed by|approved by|checked by (a )?(scholar|native))\b/i.test(JSON.stringify(rest)), s.id + ': must not claim a review that has not happened'); }
+    }
+    const by = Object.fromEntries(d.st.map(s => [s.id, s]));
+    assert.strictEqual(by.spider.kind, 'p'); assert(/parable/.test(by.spider.src), 'the spider card must say parable');
+    assert(/later tradition/.test(by.cave.src) && by.cave.adds && by.cave.notes.some(n => n[0] === 'X' && /not in the Quran/.test(n[1])), 'the cave card must separate the Quran from later tradition and mark the dispute');
+    assert(/pigeon is not/.test(by.birds.src), 'the pigeon must be marked as not in the Quran');
+    assert(!/spider|dove|pigeon/i.test(by.cave.says.join(' ')), 'the cave "what the Quran says" must not mention a spider or doves');
+    for (const k of ['elephant', 'crow', 'cow']) assert.strictEqual(by[k].kind, 'q');
+    // 3 vocabulary cards: ten new, unique, each one is a word on a story card
+    assert.deepStrictEqual(d.voc.map(v => v[5]), ['v051', 'v052', 'v053', 'v054', 'v055', 'v056', 'v057', 'v058', 'v059', 'v060']);
+    assert.strictEqual(new Set(d.ids).size, d.ids.length, 'duplicate vocabulary ids');
+    const storyWords = new Set(d.st.flatMap(s => s.words.map(w => w[0])));
+    for (const v of d.voc) assert(storyWords.has(v[0]), v[1] + ' is not on a story card');
+    assert(storyWords.has(d.v009[0]), 'bayt on the spider card should match v009');
+    assert.strictEqual(d.voc.find(v => v[5] === 'v060')[3], 'Cross-dialect, verify', 'the pigeon word must stay marked verify');
+    // 4 quiz set
+    assert.strictEqual(d.quiz.q.length, 8); for (const q of d.quiz.q) { assert(q.o.length === 4 && q.a >= 0 && q.a < 4 && q.w, 'quiz question shape: ' + q.q); assert.strictEqual(new Set(q.o).size, 4, 'duplicate options: ' + q.q); }
+    // 5 each story renders fully, fits a phone, and the tabs work
+    const seen = new Set();
+    for (let i = 0; i < d.st.length; i++) {
+      await page.click(`.tabs [data-a=st-sel][data-i="${i}"]`); const tx = await mainText(page), s = d.st[i];
+      assert(tx.includes(s.title) && tx.includes(s.src) && /What the Quran says/.test(tx) && /The Arabic/.test(tx) && /Words to learn/.test(tx) && /Notes by evidence type/.test(tx) && /Review status/.test(tx), s.id + ': card incomplete');
+      assert(await page.evaluate(() => document.querySelectorAll('#main .tag').length) >= 2, s.id + ': tags not shown');
+      assert(!seen.has(tx), s.id + ': identical to another card'); seen.add(tx);
+      await noOverflow(s.id);
+    }
+    // 6 only the cave card has the "later narrations" box
+    await page.click('.tabs [data-a=st-sel][data-i="4"]'); assert(/What later narrations add \(not in the Quran\)/.test(await mainText(page)));
+    await page.click('.tabs [data-a=st-sel][data-i="3"]'); assert(!/What later narrations add/.test(await mainText(page)));
+    { const glance = await page.evaluate(() => document.querySelector('#main table').innerText); for (const s of d.st) assert(glance.includes(s.src), 'the at-a-glance table should say where ' + s.id + ' comes from'); }
+    await page.click('.tabs [data-a=st-sel][data-i="1"]'); assert(/The crow and the first burial/.test(await mainText(page)));
+    // 7 Hear it speaks the word
+    await page.evaluate(() => { window.__said.length = 0; }); await page.click('#main [data-a=speak]');
+    assert.strictEqual((await page.evaluate(() => window.__said))[0], d.st[1].words[0][0], 'Hear should say the first word of the card');
+    // 8 the quiz opens
+    await page.click('[data-a=quiz-start][data-k=stories]'); await page.waitForTimeout(120); const qt = await mainText(page); assert(/stories and sources · question 1 of 8/i.test(qt), 'quiz did not open: ' + qt.slice(0, 80));
+    // 9 nothing changed in learner data, nothing left the device, no errors
+    assert.strictEqual(await getRaw(page), learnerBefore, 'visiting the stories changed learner data');
+    const origin = new URL(BASE).origin; const ext = page.reqs.filter(u => !u.startsWith(origin) && !/^(data|blob|about):/.test(u)); assert.deepStrictEqual(ext, [], 'external requests: ' + ext.join(','));
+    noPageErrors(page, 'stories'); await page.context().close();
   });
 
   await browser.close(); srv.close();

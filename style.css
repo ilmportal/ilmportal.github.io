@@ -316,3 +316,20 @@ button.word:focus-visible,.fc:focus-visible{outline:2px solid var(--ind);outline
 .namenote p,.namecard p{line-height:1.95}
 .nm-ar{font-family:var(--ar);font-size:1.2em;line-height:1;display:inline-block;padding:.3em 0 .25em;margin:-.3em 0 -.25em;vertical-align:baseline}
 @media (max-width:820px){.hero-id{gap:12px}}
+
+/* Speaker check */
+.chk{text-align:center}
+.chk .ar.lg{font-size:clamp(44px,12vw,64px);margin:4px 0 2px}
+.chk-c{justify-content:center}.chk p.chk-c{margin:6px 0 0}
+.chk-f{margin:14px 0 6px;text-align:center}.chk-f dt{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);font-weight:600;margin-top:10px}
+.chk-f dd{margin:2px 0 0;font-size:22px;font-weight:600;color:var(--ink)}
+.chk-q{margin:16px 0 10px;font-weight:600}
+.chk-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.chk-btns .btn{min-height:54px;font-size:17px}
+.chk-btns .btn[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chk label{text-align:left}.chk textarea{text-align:start}
+#chk-msg{font-size:13px;min-height:200px}
+
+/* Stories and sources */
+.srcpill{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 10px;border-radius:99px;border:1px solid currentColor;line-height:1.4}
+.srcpill.st-q{color:var(--ok)}.srcpill.st-p{color:var(--ind)}.srcpill.st-t{color:var(--warn)}.srcpill.st-n{color:var(--alert)}

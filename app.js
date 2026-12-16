@@ -242,7 +242,7 @@ const canTotal=()=>Object.values(S.cando).filter(Boolean).length;
 const hours=()=>Object.values(S.log).reduce((a,l)=>a+(l.tutor||0)+(l.portal||0),0)/60;
 
 /* ---------- ui state ---------- */
-const UI={tx:{open:{}},rev:{active:false,q:[],cur:null,shown:false,dir:'ar',showTr:false,done:0},quiz:null,letter:0,guide:true,quran:{s:'112',vow:true,tr:true,gl:false,open:{}},cmp:0,tl:{era:0,cat:'All',sel:null},month:null,timer:{left:DAY_MIN*60,run:false,id:null,endAt:0}};
+const UI={tx:{open:{}},rev:{active:false,q:[],cur:null,shown:false,dir:'ar',showTr:false,done:0},quiz:null,letter:0,guide:true,quran:{s:'112',vow:true,tr:true,gl:false,open:{}},cmp:0,st:0,tl:{era:0,cat:'All',sel:null},month:null,timer:{left:DAY_MIN*60,run:false,id:null,endAt:0}};
 const ERAS=[[540,800,'540–800'],[800,1300,'800–1300'],[1300,2030,'1300–today'],[540,2030,'All']];
 const tag=g=>`<span class="tag ${g}" title="${esc(TAGS[g][1])}">${TAGS[g][0]}</span>`;
 const legend=()=>`<details class="legend-d"><summary>${Object.keys(TAGS).map(k=>tag(k)).join(' ')}<span class="lgh">What the tags mean</span></summary><div class="legend">${Object.keys(TAGS).map(k=>'<span>'+tag(k)+' '+esc(TAGS[k][1].split('.')[0])+'</span>').join('')}</div></details>`;
@@ -251,16 +251,16 @@ const meter=(l,v,max,txt)=>`<div class="meter"><span>${l}</span><div class="bar"
 /* ---------- navigation ---------- */
 const NAV_OLD=[['Overview',[['start','Start here'],['today','Today'],['roadmap','Roadmap']]],
  ['Practice',[['review','Review cards'],['alphabet','Alphabet lab'],['trace','Trace and write'],['texts','Your texts'],['quran','Quran companion'],['quiz','Quizzes']]],
- ['Library',[['compare','Abrahamic comparison'],['timeline','Timeline'],['sunnishia','Sunni and Shia'],['sources','Sources']]],
+ ['Library',[['compare','Abrahamic comparison'],['stories','Stories and sources'],['timeline','Timeline'],['sunnishia','Sunni and Shia'],['sources','Sources']]],
  ['Life',[['dearborn','Dearborn tracker'],['journal','Journal'],['assess','Monthly gates']]],
- ['Data',[['voice','Voice and audio'],['backup','Backup and handoff'],['about','About and license']]]];
+ ['Data',[['voice','Voice and audio'],['backup','Backup and handoff'],['check','Check with a speaker'],['about','About and license']]]];
 const NAV_LABEL=Object.fromEntries(NAV_OLD.flatMap(g=>g[1]));NAV_LABEL.home='Home';if(NAV_LABEL.start)NAV_LABEL.start='Getting started';
-const NAV=[['Home',['home','start','today']],['Practice',['review','alphabet','trace','texts','quran','quiz']],['Library',['compare','timeline','sunnishia','sources']],['Plan',['roadmap','assess','journal','dearborn']],['Settings',['voice','backup','about']]].map(([g,ids])=>[g,ids.filter(id=>NAV_LABEL[id]).map(id=>[id,NAV_LABEL[id]])]);
+const NAV=[['Home',['home','start','today']],['Practice',['review','alphabet','trace','texts','quran','quiz']],['Library',['compare','stories','timeline','sunnishia','sources']],['Plan',['roadmap','assess','journal','dearborn']],['Settings',['voice','backup','check','about']]].map(([g,ids])=>[g,ids.filter(id=>NAV_LABEL[id]).map(id=>[id,NAV_LABEL[id]])]);
 const NAV_ICON={Home:'M3 11l9-8 9 8M5 10v10h14V10',Practice:'M4 20l4-1 11-11-3-3L5 16zM14 6l3 3',Library:'M4 5h6v14H4zM12 5h8v14h-8z',Plan:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',Settings:'M4 7h16M4 12h16M4 17h16M9 5v4M15 10v4M8 15v4'};
 UI.navOpen={};
 const GID={Home:'home',Practice:'practice',Library:'library',Plan:'plan',Settings:'settings'};
 const GL={Home:'Where to begin.',Practice:'Daily practice: reading, writing, listening and testing yourself.',Library:'Background reading and reference, with the sources behind it.',Plan:'Your roadmap, progress checks, journal and local places.',Settings:'Voice, backups and information about Open Ilm.'};
-const DESC={start:'Five-minute setup, step by step.',today:'Your dashboard: streak, cards due and the day\'s session.',home:'Welcome and where things are.',review:'Spaced-repetition cards that are due now.',alphabet:'Learn the letters, forms and sounds.',trace:'Trace letters and words on screen and check your attempt.',texts:'Words and phrases from your own texts, turned into cards.',quran:'Short surahs word by word, with follow-along audio.',quiz:'Test yourself and see what stuck.',compare:'Judaism, Christianity and Islam side by side.',timeline:'Key events across the history.',sunnishia:'The two main branches, described fairly.',sources:'Books, articles and links behind the content.',roadmap:'The twelve months at a glance.',assess:'Monthly can-do checks.',journal:'Notes on what you studied and how it felt.',dearborn:'Local places and community resources.',voice:'Pick a voice and check sound reaches your headphones.',backup:'Export, import and the handoff packet for a tutor.',about:'Credits, sources and license.'};
+const DESC={stories:'Which stories are in the Quran and which come from later tradition.',start:'Five-minute setup, step by step.',today:'Your dashboard: streak, cards due and the day\'s session.',home:'Welcome and where things are.',review:'Spaced-repetition cards that are due now.',alphabet:'Learn the letters, forms and sounds.',trace:'Trace letters and words on screen and check your attempt.',texts:'Words and phrases from your own texts, turned into cards.',quran:'Short surahs word by word, with follow-along audio.',quiz:'Test yourself and see what stuck.',compare:'Judaism, Christianity and Islam side by side.',timeline:'Key events across the history.',sunnishia:'The two main branches, described fairly.',sources:'Books, articles and links behind the content.',roadmap:'The twelve months at a glance.',assess:'Monthly can-do checks.',journal:'Notes on what you studied and how it felt.',dearborn:'Local places and community resources.',voice:'Pick a voice and check sound reaches your headphones.',backup:'Export, import and the handoff packet for a tutor.',about:'Credits, sources and license.'};
 const groupOf=id=>Object.keys(GID).find(g=>GID[g]===id)||(NAV.find(g=>g[1].some(x=>x[0]===id))||[])[0];
 function vGroup(g){const items=(NAV.find(x=>x[0]===g)||[,[]])[1];
   return `<p class="eyebrow">Section</p><h1>${g}</h1><p class="lede">${GL[g]}</p><div class="grid w2 ggrid">${items.map(([id,l])=>`<a class="card gcard" href="#${id}"><h3>${l}${id==='review'&&stat().due?` <span class="pill">${stat().due} due</span>`:''}</h3><p class="small muted">${DESC[id]||''}</p></a>`).join('')}</div>`}
@@ -310,7 +310,7 @@ function vHome(){
   <h2>Where things are</h2>
   <div class="grid w2 ggrid">
    ${gc('#practice','Practice','Review cards, the alphabet, tracing, Quran companion and quizzes.')}
-   ${gc('#library','Library','Comparison, timeline, Sunni and Shia, and sources.')}
+   ${gc('#library','Library','Comparison, stories, timeline, Sunni and Shia, and sources.')}
    ${gc('#plan','Plan','Roadmap, monthly gates, journal and local places.')}
    ${gc('#settings','Settings','Voice and audio, backup, and about Open Ilm.')}
   </div>
@@ -507,6 +507,40 @@ function vCompare(){
   <div class="row" style="margin-top:12px"><button class="btn" data-a="quiz-start" data-k="compare">Take the comparison quiz</button></div>`;
 }
 
+/* ---------- Stories and sources ---------- */
+const ST_LAB={L:'Language note',R:'Plain reading',K:'Checked'};
+const stNote=n=>`<div class="card">${TAGS[n[0]]?tag(n[0]):`<span class="small"><b>${ST_LAB[n[0]]||''}</b></span>`} <span class="small">${esc(n[1])}</span></div>`;
+function vStories(){
+  const i=Math.max(0,Math.min(UI.st|0,STORIES.length-1)),s=STORIES[i];
+  return `<p class="eyebrow">Stories</p><h1>Stories and where they come from</h1>
+  <p class="lede">Many families tell stories about the Quran. Some are in the Quran itself. Some come from later tradition. A few mix the two. Each story below says which parts are which, so you can tell what the Quran says from what was added later. This is not about whose version is right. It is about showing where each piece comes from.</p>
+  <div class="card ind"><h3>A three-question test for any story you hear</h3>
+   <ol class="small"><li>Is there a surah and verse number? If not, ask where it came from.</li><li>Does that verse actually say the detail you heard? Read it. Quran.com has the Arabic and several translations.</li><li>If it does not, the detail comes from hadith, commentary (tafsīr) or storytelling. That is not worthless, but it is a different kind of source. Check the tag.</li></ol></div>
+  <details class="card" style="margin-top:12px"><summary><b>What “reasons for revelation” means</b> (asbāb al-nuzūl)</summary>
+   <p class="small" style="margin-top:8px">For some verses, hadith or commentary reports an event that prompted them. Not every verse has one. The reports vary in strength, and scholars debate them. The verse says what it says whether or not a reported occasion is accepted. Where a card has nothing to say about an occasion, it says “not checked”.</p></details>
+  ${legend()}
+  <h2>At a glance</h2>
+  <div class="card scroll"><table>${STORIES.map((x,j)=>`<tr><td><b>${esc(x.t)}</b></td><td class="small">${esc(x.src)}</td></tr>`).join('')}</table></div>
+  <div class="tabs" style="margin-top:14px" role="group" aria-label="Choose a story">${STORIES.map((x,j)=>`<button class="btn ${j===i?'on':''}" data-a="st-sel" data-i="${j}" aria-pressed="${j===i?'true':'false'}">${esc(x.t)}</button>`).join('')}</div>
+  <h2 style="margin-top:6px">${esc(s.title)}</h2>
+  <p><span class="srcpill st-${s.kind}">${esc(s.src)}</span></p>
+  <p class="small muted">${esc(s.ref)}</p>
+  <h3>What the Quran says (in my words)</h3>
+  <div class="card">${s.says.map(l=>`<p class="small" style="margin:0 0 8px">${esc(l)}</p>`).join('')}</div>
+  ${s.adds?`<h3>What later narrations add (not in the Quran)</h3><div class="card rub"><p class="small" style="margin:0">${esc(s.adds)}</p></div>`:''}
+  ${s.refs?`<h3>Other birds in the Quran</h3><div class="card scroll"><table>${s.refs.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td class="small">${esc(r[1])}</td></tr>`).join('')}</table></div>`:''}
+  <h3>The Arabic</h3>
+  <div class="card">${s.verses.map(v=>`<div class="verse"><div class="muted small">Quran ${esc(v[0])}</div><div class="ar md" lang="ar" dir="rtl">${esc(v[1])}</div></div>`).join('')}
+   <p class="small muted" style="margin:8px 0 0">Quran.com Uthmani text. For recitation, listen to a reciter. <a href="https://quran.com/${s.surah}" target="_blank" rel="noopener">Read Surah ${s.surah} on Quran.com</a>.</p></div>
+  <h3>Words to learn</h3>
+  <div class="card scroll"><table>${s.words.map(w=>`<tr><td style="white-space:nowrap"><span class="ar md" lang="ar">${esc(w[0])}</span></td><td><b>${esc(w[1])}</b></td><td class="small">${esc(w[2])}</td><td><button class="btn sm" data-a="speak" data-t="${esc(w[0])}" aria-label="Hear ${esc(w[1])}">▶ Hear</button></td></tr>`).join('')}</table></div>
+  <h3>Notes by evidence type</h3><div class="stack">${s.notes.map(stNote).join('')}</div>
+  <p class="small" style="margin-top:12px"><b>Reported occasion of revelation:</b> ${esc(s.occ)}</p>
+  <p class="small muted"><b>Review status:</b> ${esc(s.rev)}</p>
+  <div class="row" style="margin-top:12px"><button class="btn" data-a="quiz-start" data-k="stories">Take the Stories quiz</button></div>
+  <p class="muted small" style="margin-top:12px">English lines are my own plain wording, not a published translation. Read each story in a published translation too (Abdel Haleem, Sahih International, The Study Quran). The new vocabulary cards for these stories are in Review cards.</p>`;
+}
+
 function vTimeline(){
   const T=UI.tl,[a,b]=ERAS[T.era],pos=y=>((y-a)/(b-a)*96+2).toFixed(1);
   const evs=EVENTS.map((e,i)=>({e,i})).filter(x=>x.e[0]>=a&&x.e[0]<=b&&(T.cat==='All'||x.e[3]===T.cat)).sort((p,q)=>p.e[0]-q.e[0]);
@@ -670,6 +704,7 @@ function vAbout(){
   <div class="card"><p class="small">Progress lives in this browser only. Export a backup from Backup and handoff, and import it to move devices.</p></div></div>
   <h2>Content review status</h2><p class="small muted">Where each kind of content came from, and whether anyone qualified has reviewed it. “AI-checked” means an AI compared it with online reference descriptions. That is not expert review.</p>
   <div class="card scroll"><table><tr><th>Content</th><th>Basis</th><th>Review status</th><th>Open items</th></tr>${CONTENT_STATUS.map(c=>`<tr><td><b>${esc(c.a)}</b></td><td class="small">${esc(c.basis)}</td><td class="small">${esc(c.review)}</td><td class="small muted">${esc(c.open)}</td></tr>`).join('')}</table></div>
+   <h2>Help check the Arabic</h2><div class="card"><p class="small">If you speak Arabic, you can help fix the words in Open Ilm in about five minutes. No account. Your answers stay on your device unless you press Send.</p><div class="row"><a class="btn" href="#check">Check with a speaker</a></div></div>
    <h2>Corrections and changes</h2><p class="small">Found a mistake? <a href="${CORRECTIONS_URL}" target="_blank" rel="noopener">Report it on GitHub</a> (a free GitHub account is needed) and include a source if you can. Reports are checked, and confirmed corrections are made and logged here, not quietly changed.</p>
    <div class="card scroll"><table><tr><th>Date</th><th>Version</th><th>What changed</th></tr>${CORRECTIONS.map(c=>`<tr><td class="small" style="white-space:nowrap">${esc(c.d)}</td><td class="small" style="white-space:nowrap">${esc(c.v)}</td><td class="small">${esc(c.t)}</td></tr>`).join('')}</table></div>`;
 }
@@ -795,7 +830,76 @@ const TRA={
     S.trace=S.trace||{};const k=trModel(),o=S.trace[k]||(S.trace[k]={n:0,best:0});o.n++;o.best=Math.max(o.best,Math.max(0,Math.min(s.cov,100-s.out)));save()}
 };
 
-const VIEWS={home:vHome,practice:()=>vGroup('Practice'),library:()=>vGroup('Library'),plan:()=>vGroup('Plan'),settings:()=>vGroup('Settings'),trace:vTrace,start:vStart,voice:vVoice,about:vAbout,texts:vTexts,today:vToday,roadmap:vRoad,alphabet:vAlpha,review:vReview,quiz:vQuiz,quran:vQuran,compare:vCompare,timeline:vTimeline,sunnishia:vSS,dearborn:vDearborn,journal:vJournal,assess:vAssess,sources:vSources,backup:vBackup};
+/* ---------- speaker check ----------
+   A native speaker looks at the words in Open Ilm and says Right, Close or Wrong. The answers are kept on this device only,
+   under their own storage key so they never mix with a learner's progress or backup. The page itself sends nothing: at the end
+   the person presses Send, which opens their own share sheet (or copies a message). */
+const CHK_KEY='ilm-check-v1',CHK_ROUND=10;
+const CHK_HOME=[['h1','How do you say “he said” (قال) at home?'],['h2','What words do you use for “what?”, “why?” and “how?”'],['h3','What do you say when someone comes into the house?'],['h4','How do you say thank you, and what do people answer?']];
+const CHK_WORD={right:'RIGHT',close:'CLOSE',wrong:'WRONG',skip:'SKIP'};
+const chkFresh=()=>({ans:{},home:{},dialect:'',credit:'anon',name:''});
+function chkLoad(){const d=chkFresh();try{const o=JSON.parse(localStorage.getItem(CHK_KEY)||'null');if(o&&typeof o==='object'){
+  if(o.ans&&typeof o.ans==='object')for(const [k,v] of Object.entries(o.ans)){if(/^v\d{3}$/.test(k)&&v&&CHK_WORD[v.r])d.ans[k]={r:v.r,note:typeof v.note==='string'?v.note.slice(0,300):''}}
+  if(o.home&&typeof o.home==='object')for(const [k] of CHK_HOME){if(typeof o.home[k]==='string')d.home[k]=o.home[k].slice(0,300)}
+  if(typeof o.dialect==='string')d.dialect=o.dialect.slice(0,80);if(['anon','name','none'].includes(o.credit))d.credit=o.credit;if(typeof o.name==='string')d.name=o.name.slice(0,40)}}catch(e){}return d}
+const chk=()=>UI.chk||(UI.chk={d:chkLoad(),stage:'intro',round:[],i:0});
+const chkPut=()=>{try{localStorage.setItem(CHK_KEY,JSON.stringify(chk().d))}catch(e){}};
+/* The words most in need of a native speaker come first (the ones already marked "verify"), then the rest in order. */
+function chkItems(){const all=VOCAB.filter(v=>!RETIRED_IDS.includes(v[5])).map(v=>({id:v[5],ar:v[0],tr:v[1],en:v[2],reg:v[3]}));
+  return [...all.filter(x=>/verify/i.test(x.reg)),...all.filter(x=>!/verify/i.test(x.reg))]}
+const chkLeft=()=>chkItems().filter(x=>!chk().d.ans[x.id]);
+function chkStart(){const C=chk();C.round=chkLeft().slice(0,CHK_ROUND).map(x=>x.id);C.i=0;C.stage=C.round.length?'item':'sum'}
+function chkMessage(){
+  const d=chk().d,items=chkItems(),got=items.filter(x=>d.ans[x.id]),c={right:0,close:0,wrong:0,skip:0};got.forEach(x=>c[d.ans[x.id].r]++);
+  const flat=s=>String(s||'').replace(/\s*[\r\n]+\s*/g,' ').trim();
+  const credit=d.credit==='name'&&flat(d.name)?'use my first name: '+flat(d.name):d.credit==='none'?'do not mention me':'as a native speaker, no name';
+  const home=CHK_HOME.filter(h=>flat(d.home[h[0]]));
+  const L=['Open Ilm check ('+APP_VERSION+')','Speaks: '+(flat(d.dialect)||'not said'),'Credit: '+credit,'Answered '+got.length+': '+c.right+' right, '+c.close+' close, '+c.wrong+' wrong, '+c.skip+' skipped',''];
+  got.forEach(x=>{const a=d.ans[x.id],n=flat(a.note);L.push(x.id+' '+x.ar+' = '+CHK_WORD[a.r]+(n?' | '+n:''))});
+  if(home.length){L.push('','From home:');home.forEach(h=>L.push(h[0]+' | '+flat(d.home[h[0]])))}
+  L.push('','Sent from the Open Ilm speaker check. Nothing else is included.');return L.join('\n')}
+function vCheck(){
+  const C=chk(),d=C.d,total=chkItems().length,done=Object.keys(d.ans).length;
+  if(C.stage==='item'&&C.round[C.i]){
+    const x=chkItems().find(y=>y.id===C.round[C.i]),a=d.ans[x.id],bad=a&&(a.r==='close'||a.r==='wrong');
+    const btn=(r,t)=>`<button class="btn chk-${r}" data-a="chk-ans" data-r="${r}" aria-pressed="${a&&a.r===r?'true':'false'}">${t}</button>`;
+    return `<p class="eyebrow" role="status">Word ${C.i+1} of ${C.round.length}</p>
+    <div class="card chk"><div class="ar lg" lang="ar">${esc(x.ar)}</div>
+    <div class="row chk-c"><button class="btn sm" data-a="speak" data-t="${esc(x.ar)}">▶ Hear it</button></div>
+    ${C.i===0?'<p class="small muted chk-c">The voice is your phone’s computer voice and may sound odd (some phone voices work online). Judge the word, not the voice.</p>':''}
+    <dl class="chk-f"><dt>How we wrote the sounds</dt><dd>${esc(x.tr)}</dd><dt>What we say it means</dt><dd>${esc(x.en)}</dd></dl>
+    <p class="small muted">${esc(x.reg)}</p>
+    <p class="chk-q">Is this right: the Arabic, the sounds and the meaning?</p>
+    <div class="chk-btns">${btn('right','Right')}${btn('close','Close')}${btn('wrong','Wrong')}</div>
+    ${bad?`<label for="chk-note" style="margin-top:12px;display:block">What should it be? Arabic or English, either is fine (optional)</label><textarea id="chk-note" rows="3" maxlength="300">${esc(a.note)}</textarea><div class="row" style="margin-top:8px"><button class="btn pri" data-a="chk-next">Next</button></div>`:''}
+    </div>
+    <div class="row" style="margin-top:12px"><button class="btn sm" data-a="chk-back" ${C.i?'':'disabled'}>Back</button><button class="btn sm" data-a="chk-skip">Not sure, skip</button><button class="btn sm" data-a="chk-stop">Stop for now</button></div>`}
+  if(C.stage==='home'){
+    return `<p class="eyebrow">Optional</p><h1>Words from home</h1><p class="lede">Open Ilm wants to teach the way people really talk. Answer any of these in your own words, the way you would say it at home. Arabic script is best. Skip any you like.</p>
+    <div class="stack">${CHK_HOME.map(h=>`<div class="card"><label for="chk-h-${h[0]}"><b>${h[1]}</b></label><textarea id="chk-h-${h[0]}" rows="2" maxlength="300" lang="ar" dir="auto">${esc(d.home[h[0]]||'')}</textarea></div>`).join('')}</div>
+    <div class="row" style="margin-top:12px"><button class="btn pri" data-a="chk-home-save">Save</button><button class="btn" data-a="chk-sum">Back</button></div>`}
+  if(C.stage==='sum'){
+    const c={right:0,close:0,wrong:0,skip:0};Object.values(d.ans).forEach(a=>c[a.r]++);
+    return `<p class="eyebrow">Almost done</p><h1>${done?'Thank you':'Nothing answered yet'}</h1>
+    <p class="lede">${done?`You answered ${done} of ${total}: ${c.right} right, ${c.close} close, ${c.wrong} wrong, ${c.skip} skipped.`:'Go back and answer a few words, or stop here.'} Your answers are saved on this phone only.</p>
+    <div class="card"><h3>A little about you (optional)</h3>
+    <label for="chk-dial">Which Arabic do you speak at home? For example: Yemeni, Ibb area</label><input id="chk-dial" data-ch="chkmeta" maxlength="80" value="${esc(d.dialect)}" style="width:100%">
+    <p style="margin:14px 0 6px"><b>How should we credit you?</b></p>
+    <div class="stack"><label><input type="radio" name="chk-credit" data-ch="chkmeta" value="anon" ${d.credit==='anon'?'checked':''}> As “a native speaker”, no name</label>
+    <label><input type="radio" name="chk-credit" data-ch="chkmeta" value="name" ${d.credit==='name'?'checked':''}> With my first name</label>
+    <label><input type="radio" name="chk-credit" data-ch="chkmeta" value="none" ${d.credit==='none'?'checked':''}> Do not mention me at all</label></div>
+    <label for="chk-name" style="margin-top:10px;display:block">First name, only if you chose that</label><input id="chk-name" data-ch="chkmeta" maxlength="40" value="${esc(d.name)}"></div>
+    <div class="card"><h3>This is exactly what will be sent</h3><p class="small muted">Nothing else is included. You choose who gets it.</p>
+    <textarea id="chk-msg" readonly rows="10" lang="ar" dir="auto">${esc(chkMessage())}</textarea>
+    <div class="row" style="margin-top:10px"><button class="btn pri" data-a="chk-send" ${done?'':'disabled'}>Send my answers</button><button class="btn" data-a="chk-copy" ${done?'':'disabled'}>Copy the message</button></div></div>
+    <div class="row" style="margin-top:12px">${chkLeft().length?`<button class="btn" data-a="chk-more">Check ${Math.min(CHK_ROUND,chkLeft().length)} more words</button>`:''}<button class="btn" data-a="chk-homeopen">Words from home (optional)</button><button class="btn sm" data-a="chk-reset">Start over and clear this phone</button></div>`}
+  return `<p class="eyebrow">Native-speaker check</p><h1>Check this Arabic</h1>
+  <p class="lede">The Arabic in Open Ilm was written with AI help, and no native speaker has checked it yet. If you speak Arabic, you can help fix that in about five minutes. You do not need to be an expert, and you can skip anything you are not sure about.</p>
+  <div class="card"><h3>How it works</h3><ol class="small"><li>You see a word, how we wrote its sounds, and what we say it means.</li><li>Tap Right, Close or Wrong. If it is not right, say what it should be.</li><li>At the end you press Send, and your answers go in a message to whoever you choose.</li></ol>
+  <p class="small muted">Your answers stay on this phone until you press Send, and then they go only where you choose. Nothing is posted anywhere. This checks the language only, not religious content.</p>
+  <div class="row"><button class="btn pri" data-a="chk-begin">${done?`Continue (${done} of ${total} done)`:'Start'}</button>${done?`<button class="btn" data-a="chk-sum">See my answers</button>`:''}</div></div>`}
+
+const VIEWS={home:vHome,practice:()=>vGroup('Practice'),library:()=>vGroup('Library'),plan:()=>vGroup('Plan'),settings:()=>vGroup('Settings'),trace:vTrace,start:vStart,voice:vVoice,about:vAbout,check:vCheck,texts:vTexts,today:vToday,roadmap:vRoad,alphabet:vAlpha,review:vReview,quiz:vQuiz,quran:vQuran,compare:vCompare,stories:vStories,timeline:vTimeline,sunnishia:vSS,dearborn:vDearborn,journal:vJournal,assess:vAssess,sources:vSources,backup:vBackup};
 let curView='home';
 function focusSig(){const a=document.activeElement,m=$('#main');if(!a||a===document.body||!m||!m.contains(a))return null;if(a.id)return '#'+CSS.escape(a.id);const at=['data-a','data-k','data-i','data-id','data-m','data-c','data-r','data-d','data-t','data-q','data-u'].filter(x=>a.hasAttribute(x)).map(x=>'['+x+'="'+CSS.escape(a.getAttribute(x))+'"]').join('');return at?'#main '+a.tagName.toLowerCase()+at:null}
 function render(keepScroll){
@@ -882,6 +986,7 @@ const A={
   'tx-add':()=>{const ar=$('#nt-ar').value.trim();if(!ar){toast('Add the Arabic first.');return}S.texts.custom.push({id:'x'+Date.now().toString(36),who:($('#nt-who').value||'Speaker').slice(0,40),ar:ar.slice(0,300),en:$('#nt-en').value.trim().slice(0,300)||'Not provided.',w:[],read:'Added by you. Ask a native speaker.',q:'What does this mean, and how do you say it?'});save();render(true)},
   'tx-del':b=>{S.texts.custom=S.texts.custom.filter(t=>t.id!==b.dataset.id);save();render(true)},
   'cmp-sel':b=>{UI.cmp=+b.dataset.i;render(true)},
+  'st-sel':b=>{UI.st=Math.max(0,Math.min(STORIES.length-1,+b.dataset.i||0));render(true)},
   'tl-era':b=>{UI.tl.era=+b.dataset.i;UI.tl.sel=null;const[a_,b_]=ERAS[UI.tl.era];if(UI.tl.cat!=='All'&&!EVENTS.some(e=>e[0]>=a_&&e[0]<=b_&&e[3]===UI.tl.cat))UI.tl.cat='All';render(true)},
   'tl-cat':b=>{UI.tl.cat=b.dataset.c;render(true)},
   'tl-sel':b=>{UI.tl.sel=+b.dataset.i;render(true)},
@@ -952,8 +1057,28 @@ const CH={
   sd:el=>{if(okDate(el.value)){S.start=el.value;save();toast('Start date updated.');render(true)}else toast('That is not a valid date.')}
 };
 Object.assign(A,TRA);
+function chkAdvance(){const C=chk();if(C.i+1<C.round.length){C.i++;render()}else{C.stage='sum';render()}}
+function chkReadNote(){const C=chk(),n=$('#chk-note');if(n&&C.round[C.i]&&C.d.ans[C.round[C.i]])C.d.ans[C.round[C.i]].note=n.value.slice(0,300)}
+Object.assign(A,{
+  'chk-begin':()=>{chkStart();render()},
+  'chk-ans':b=>{const C=chk(),id=C.round[C.i];if(!id)return;chkReadNote();const r=b.dataset.r,old=C.d.ans[id];C.d.ans[id]={r,note:r==='close'||r==='wrong'?(old&&old.note)||'':''};chkPut();if(r==='right')chkAdvance();else render(true)},
+  'chk-skip':()=>{const C=chk(),id=C.round[C.i];if(!id)return;C.d.ans[id]={r:'skip',note:''};chkPut();chkAdvance()},
+  'chk-next':()=>{chkReadNote();chkPut();chkAdvance()},
+  'chk-back':()=>{const C=chk();chkReadNote();chkPut();if(C.i>0){C.i--;render()}},
+  'chk-stop':()=>{const C=chk();chkReadNote();chkPut();C.stage='sum';render()},
+  'chk-sum':()=>{chk().stage='sum';render()},
+  'chk-more':()=>{chkStart();render()},
+  'chk-homeopen':()=>{chk().stage='home';render()},
+  'chk-home-save':()=>{const C=chk();CHK_HOME.forEach(h=>{const t=$('#chk-h-'+h[0]);if(t){const v=t.value.trim().slice(0,300);if(v)C.d.home[h[0]]=v;else delete C.d.home[h[0]]}});chkPut();C.stage='sum';render()},
+  'chk-send':async()=>{const t=chkMessage();try{if(navigator.share){await navigator.share({title:'Open Ilm check',text:t});return}}catch(e){if(e&&e.name==='AbortError')return}await copyText(t)},
+  'chk-copy':()=>copyText(chkMessage()),
+  'chk-reset':()=>{if(!confirm('Clear all your answers from this phone?'))return;try{localStorage.removeItem(CHK_KEY)}catch(e){}UI.chk=null;render()}
+});
+Object.assign(CH,{chkmeta:el=>{const d=chk().d;if(el.id==='chk-dial')d.dialect=el.value.slice(0,80);else if(el.id==='chk-name')d.name=el.value.slice(0,40);else if(el.name==='chk-credit')d.credit=el.value;chkPut();const m=$('#chk-msg');if(m)m.value=chkMessage()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const f=A[b.dataset.a];if(f){if(b.tagName==='A'&&b.dataset.a==='as-month'){f(b);return}f(b)}});
 document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.ch;if(k&&CH[k])CH[k](e.target)});
+/* The speaker check's message preview follows each keystroke, so what is shown is always exactly what Send will send. */
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.ch==='chkmeta')CH.chkmeta(t)});
 document.addEventListener('keydown',e=>{
   if(curView!=='review'||!UI.rev.active||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
   if(e.target.closest&&e.target.closest('button,a'))return;

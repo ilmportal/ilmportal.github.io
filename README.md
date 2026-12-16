@@ -21,6 +21,8 @@ Rules for contributors:
 - Do not add analytics, accounts, sign-in fields or requests to other sites. The tests check this.
 - Log every correction or change to content or wording in `CORRECTIONS` (newest first) when you bump `APP_VERSION`. The newest entry must match the version.
 - Corrections are reported at https://github.com/ilmportal/ilmportal.github.io/issues and are checked before they are made.
+- The Library has a "Stories and sources" page (`#stories`, data in `STORIES`). Every story says whether it is in the Quran or in later tradition, and every card says it has not been checked by a scholar or speaker until one has. Do not mark a card as checked unless someone actually checked it.
+- Native speakers can check the words without an account on the "Check with a speaker" page (`#check`). Answers stay on their device until they press Send, and then arrive as a message. `node tools/parse-check.js < message.txt` reads one strictly and reports anything it cannot understand. Mark content as checked in `CONTENT_STATUS` only for words a speaker actually answered, and credit them as they chose.
 - The Arabic tagline from the brand card is not shown until a fluent reader has checked it.
 
 ## The daily routine (one source of truth)
