@@ -866,6 +866,8 @@ async function main() {
     assert(/Hear it/.test(await page.textContent(btn)), 'the button did not return to Hear it'); assert((await page.evaluate(() => window.__cancel)) >= 1, 'a second press did not cancel the speech');
     await go(page, 'about'); assert(await page.$('#main [data-a=speak][data-t="عِلْم"]'), 'Hear it button missing on About'); const ab = await mainText(page);
     assert(/film/i.test(ab) && /ʿayn/.test(ab) && /Arabic for knowledge/i.test(ab), 'About does not explain how to say and what ilm means');
+    const nameCardText = await page.evaluate(() => (document.querySelector('#main .namecard') || { innerText: '' }).innerText);   // the card itself, not the changelog further down the page
+    assert(/vowel is short/i.test(nameCardText) && /kasra/.test(nameCardText) && /no English word matches exactly/i.test(nameCardText) && /fīl/.test(nameCardText), 'The name card should say the vowel is short (kasra, no yāʾ), that no English word is exact, and contrast fīl');
     // 6 icons, manifest and cards exist at the declared sizes
     const man = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf8'));
     assert.strictEqual(man.name, 'Open Ilm'); assert.strictEqual(man.short_name, 'Open Ilm'); assert.strictEqual(man.theme_color, '#142E3E'); assert.strictEqual(man.background_color, '#142E3E');

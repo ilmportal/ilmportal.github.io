@@ -1,6 +1,6 @@
 /* Content for Open Ilm. Everything here was written by Claude in Dec 2026 from its own knowledge,
    except local-institution details, which came from public web listings and are flagged "verify". */
-const APP_VERSION='2026.12.12-e';
+const APP_VERSION='2026.12.16-h';
 const SCHEMA=2;
 /* Permanent card ids. Letters use "l-name", words use "vNNN". An id is never reused or renumbered.
    To add a word, append it with the next free number. To remove one, delete the entry and list its id in RETIRED_IDS.
@@ -500,6 +500,7 @@ const CHARTER={
 };
 /* Dated log of changes to content and wording. Newest first. Shown on the About page. */
 const CORRECTIONS=[
+ {d:'16 Dec 2026',v:'2026.12.16-h',t:'Pronunciation: the note on how to say ʿilm now says the vowel is short (a kasra, as in “bit”), that “film” is only a rough guide and that no English word matches exactly because the word begins with ʿayn, and it contrasts fīl, which has a long ī.'},
   {d:'12 Dec 2026',v:'2026.12.12-e',t:'Brand: the project is now called Open Ilm (it was Ilm Portal). New wordmark and icons, the descriptor "Arabic & Islamic Studies" and new taglines. The About page now explains the name, and a "Hear it" button says عِلْم aloud. The web address, saved progress and backup files are unchanged, and older backups still import.'},
   {d:'12 Dec 2026',v:'2026.12.12-d',t:'Phone layout: the Arabic mark in the page header was cut off by the header border (reported on an iPhone). It now shows in full, in light and dark mode.'},
  {d:'12 Dec 2026',v:'2026.12.12-c',t:'Added the purpose statement and guiding principles (About and Home). Study-plan labels now say "Plan day" and "suggested" so they read as a guide, not a deadline.'},
